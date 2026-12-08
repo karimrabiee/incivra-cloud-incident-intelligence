@@ -1,0 +1,11 @@
+
+project_name = "pulsewatch"
+environment  = "dev"
+
+# Set this after the AWS region comparison.
+aws_region = "REPLACE_WITH_SELECTED_REGION"
+
+vpc_cidr = "10.20.0.0/16"
+
+# Add two actual AZ names after selecting the AWS Region.
+availability_zones = ["<AZ-A>", "<AZ-B>"]
