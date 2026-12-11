@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ headline.text }} | INCIVRA{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">All monitors</a></nav>
+<div data-refresh="/ui/monitors/{{ monitor.id }}" aria-live="off">
+  {% include "partials/detail_body.html" %}
+</div>
+<section class="panel" aria-labelledby="checks-title">
+  <div class="panel-head">
+    <h2 id="checks-title">Check history</h2>
+    <p class="panel-hint">Newest first. Results older than {{ settings.retention_days }} days are deleted automatically.</p>
+  </div>
+  {% if checks %}
+  <table class="checks">
+    <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Result</th><th scope="col" class="num">Status code</th><th scope="col" class="num">Response</th><th scope="col">Detail</th></tr></thead>
+    <tbody data-checks-body>
+      {% for c in checks %}
+      <tr>
+        <td><time datetime="{{ c.checked_at.isoformat() }}">{{ c.checked_at.strftime("%Y-%m-%d %H:%M:%S") }}</time></td>
+        <td>{% if c.is_up %}<span class="result result--up">Up</span>{% else %}<span class="result result--down">Down</span>{% endif %}</td>
+        <td class="num">{{ c.status_code if c.status_code is not none else "–" }}</td>
+        <td class="num">{{ ms(c.response_time_ms) if c.response_time_ms is not none else "–" }}</td>
+        <td class="detail-cell">{% if not c.is_up %}{{ failure_text(c.error_kind, c.error_detail) }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if has_more %}
+  <div class="load-more">
+    <button type="button" class="button" data-load-older data-monitor-id="{{ monitor.id }}" data-before="{{ checks[-1].checked_at.isoformat() }}">Show older checks</button>
+  </div>
+  {% endif %}
+  {% else %}
+  <p class="quiet-empty">No checks yet. {% if monitor.enabled %}The first one runs within a few seconds while the worker is running.{% else %}Resume this monitor to start checking it.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

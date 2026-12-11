@@ -1,0 +1,44 @@
+{# Status is always shape + word, never colour alone. #}
+{% macro status_glyph(status) -%}
+<svg class="glyph glyph--{{ status|lower }}" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+  {%- if status == "UP" %}<circle cx="6" cy="6" r="5"/>
+  {%- elif status == "FAILING" %}<circle cx="6" cy="6" r="4.5" class="glyph-ring"/><path d="M6 1.5a4.5 4.5 0 0 1 0 9z"/>
+  {%- elif status == "DOWN" %}<rect x="1.5" y="1.5" width="9" height="9" rx="1"/>
+  {%- elif status == "PAUSED" %}<rect x="2.5" y="1.5" width="2.5" height="9" rx=".5"/><rect x="7" y="1.5" width="2.5" height="9" rx=".5"/>
+  {%- else %}<circle cx="6" cy="6" r="4.5" class="glyph-ring"/>
+  {%- endif %}
+</svg>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+<span class="status status--{{ status|lower }}">{{ status_glyph(status) }}<span>{{ status|capitalize }}</span></span>
+{%- endmacro %}
+
+{% macro pulse(beats, size="row") -%}
+{%- set bars = pulse_bars(beats) -%}
+<svg class="pulse pulse--{{ size }}" viewBox="0 0 {{ PULSE_WIDTH }} {{ PULSE_HEIGHT }}" preserveAspectRatio="none"
+     role="img" aria-label="{% if bars %}Last {{ bars|length }} checks, newest on the right{% else %}No checks yet{% endif %}">
+  <line class="pulse-base" x1="0" x2="{{ PULSE_WIDTH }}" y1="{{ PULSE_HEIGHT - 0.5 }}" y2="{{ PULSE_HEIGHT - 0.5 }}"/>
+  {%- for bar in bars %}
+  <rect class="beat beat--{{ bar.kind }}" x="{{ bar.x }}" y="{{ bar.y }}" width="3" height="{{ bar.height }}" rx="1"><title>{{ bar.label }}</title></rect>
+  {%- endfor %}
+</svg>
+{%- endmacro %}
+
+{% macro incident_item(incident, monitor_name, now, show_monitor=True) -%}
+<li class="incident {% if incident.resolved_at is none %}incident--open{% endif %}">
+  <div class="incident-mark" aria-hidden="true"></div>
+  <div class="incident-body">
+    <p class="incident-title">
+      {%- if show_monitor %}<a href="/monitors/{{ incident.monitor_id }}">{{ monitor_name }}</a> {% endif -%}
+      {%- if incident.resolved_at is none %}<strong>down for {{ duration(((now - incident.started_at).total_seconds())|int) }}</strong>
+      {%- else %}was down for {{ duration(((incident.resolved_at - incident.started_at).total_seconds())|int) }}{% endif %}
+    </p>
+    <p class="incident-meta">
+      {{ failure_text(incident.first_error_kind, incident.first_error_detail) }}.
+      {{ incident.failed_checks_count }} failed {{ "check" if incident.failed_checks_count == 1 else "checks" }}.
+      Started <time datetime="{{ incident.started_at.isoformat() }}" data-relative>{{ ago(incident.started_at, now) }}</time>{% if incident.resolved_at %}; {{ resolution_words.get(incident.resolution, incident.resolution)|lower }} <time datetime="{{ incident.resolved_at.isoformat() }}" data-relative>{{ ago(incident.resolved_at, now) }}</time>{% endif %}.
+    </p>
+  </div>
+</li>
+{%- endmacro %}
