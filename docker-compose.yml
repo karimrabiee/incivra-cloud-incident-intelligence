@@ -1,0 +1,59 @@
+# Production-like stack on ONE host (single VM, staging, demos).
+# Usage:  cp .env.example .env   # then set the values marked REQUIRED
+#         docker compose up -d --build
+# Put a TLS-terminating reverse proxy (Caddy, nginx, a cloud load balancer) in front of port 8000.
+name: incivra
+
+x-app: &app
+  build: .
+  image: incivra:0.5.1
+  env_file: .env
+  environment:
+    INCIVRA_DATABASE_URL: postgresql+psycopg://incivra:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/incivra
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: incivra
+      POSTGRES_DB: incivra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U incivra -d incivra"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+    # No published port: only api, worker and migrate reach the database.
+
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      db: {condition: service_healthy}
+
+  api:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "worker"]
+    stop_grace_period: 30s   # must exceed INCIVRA_WORKER_SHUTDOWN_GRACE_SECONDS (20) + margin
+    # The worker answers on 127.0.0.1:8081 (inside the container only) while its main loop turns.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/livez', timeout=2)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  pgdata:
