@@ -1,0 +1,98 @@
+{% from "macros.html" import status_badge, pulse, incident_item %}
+<section class="hero hero--{{ headline.tone }}" aria-labelledby="fleet-headline">
+  <div class="hero-text">
+    <h1 id="fleet-headline" class="headline">{{ headline.text }}</h1>
+    {% if headline.note %}<p class="hero-note">{{ headline.note }}</p>{% endif %}
+    {% if open_incidents %}
+    <ul class="down-list">
+      {% for incident, name in open_incidents %}
+      <li><a href="/monitors/{{ incident.monitor_id }}">{{ name }}</a> has been down for {{ duration(((now - incident.started_at).total_seconds())|int) }}: {{ failure_text(incident.first_error_kind, incident.first_error_detail) }}.</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if overview.total_monitors and not overview.worker_online %}
+    <p class="worker-warning" role="alert">
+      <strong>The worker is not running.</strong>
+      {% if overview.worker_last_seen_at %}Last seen <time datetime="{{ overview.worker_last_seen_at.isoformat() }}" data-relative>{{ ago(overview.worker_last_seen_at, now) }}</time>, so these statuses may be out of date.
+      {% else %}No checks have run yet. Start it with <code>python -m worker</code>.{% endif %}
+    </p>
+    {% endif %}
+  </div>
+  {% if overview.total_monitors %}
+  <dl class="facts">
+    <div class="fact {% if overview.open_incidents %}fact--alert{% endif %}">
+      <dt>Open incidents</dt><dd>{{ overview.open_incidents }}</dd>
+    </div>
+    <div class="fact">
+      <dt>Uptime, last 24 h</dt><dd>{{ percent(overview.uptime_24h.uptime_percent) }}</dd>
+      <dd class="fact-sub">{{ "{:,}".format(overview.uptime_24h.checks) }} checks</dd>
+    </div>
+    <div class="fact">
+      <dt>Median response, 24 h</dt><dd>{{ ms(overview.median_response_ms_24h) }}</dd>
+    </div>
+    <div class="fact">
+      <dt>Monitors</dt><dd>{{ overview.total_monitors }}</dd>
+      <dd class="fact-sub">{{ overview.operational }} up{% if overview.failing %}, {{ overview.failing }} failing{% endif %}{% if overview.down %}, {{ overview.down }} down{% endif %}{% if overview.paused %}, {{ overview.paused }} paused{% endif %}</dd>
+    </div>
+  </dl>
+  {% endif %}
+</section>
+
+{% if not rows %}
+<section class="empty">
+  <svg class="empty-art" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="14"/><circle cx="48" cy="48" r="28"/><circle cx="48" cy="48" r="44"/><circle class="empty-dot" cx="48" cy="48" r="4"/><circle class="empty-dot" cx="77" cy="30" r="3"/></svg>
+  <h2>Start with one address you care about</h2>
+  <p>INCIVRA requests it on a schedule, records the status code and response time, and opens an incident after two failed checks in a row.</p>
+  <button type="button" class="button button--primary" data-open-monitor-form>Add monitor</button>
+</section>
+{% else %}
+<section class="panel" aria-labelledby="monitors-title">
+  <div class="panel-head">
+    <h2 id="monitors-title">Monitors</h2>
+    <p class="panel-hint">Each bar is one check: height is response time, red is a failure. Newest on the right.</p>
+  </div>
+  <table class="monitors">
+    <thead>
+      <tr>
+        <th scope="col">Status</th>
+        <th scope="col">Monitor</th>
+        <th scope="col" class="col-pulse">Last 60 checks</th>
+        <th scope="col" class="num">Response</th>
+        <th scope="col" class="num">Uptime 24 h</th>
+        <th scope="col" class="num">Checked</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      {% set m = row.monitor %}
+      <tr class="row--{{ m.status|lower }}">
+        <td data-label="Status">{{ status_badge(m.status) }}</td>
+        <td class="col-name">
+          <a class="monitor-link" href="/monitors/{{ m.id }}">{{ m.name }}</a>
+          <span class="monitor-url">{{ m.url }}</span>
+        </td>
+        <td class="col-pulse">{{ pulse(row.pulse) }}</td>
+        <td class="num" data-label="Response">{{ ms(row.last_response_ms) if row.last_response_ms is not none else "–" }}</td>
+        <td class="num" data-label="Uptime 24 h">{{ percent(row.uptime_24h) if row.uptime_24h is not none else "–" }}</td>
+        <td class="num" data-label="Checked">
+          {% if m.last_checked_at %}<time datetime="{{ m.last_checked_at.isoformat() }}" data-relative>{{ ago(m.last_checked_at, now) }}</time>{% else %}Not yet{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="panel" aria-labelledby="incidents-title">
+  <div class="panel-head">
+    <h2 id="incidents-title">Recent incidents</h2>
+  </div>
+  {% if incidents %}
+  <ol class="incidents">
+    {% for incident, name in incidents %}{{ incident_item(incident, name, now) }}{% endfor %}
+  </ol>
+  {% else %}
+  <p class="quiet-empty">No incidents recorded. An incident opens after {{ settings.failure_threshold }} failed checks in a row.</p>
+  {% endif %}
+</section>
+{% endif %}
