@@ -1,0 +1,82 @@
+name: Infrastructure checks
+# Runs on every pull request that touches infra/. Nothing here changes AWS.
+on:
+  pull_request:
+    paths: ["infra/**", ".github/workflows/infra.yml", ".github/actions/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: "1.11.4", terraform_wrapper: false}
+      - name: Format
+        run: terraform fmt -check -recursive -diff infra
+      - name: Provider lock files are committed
+        run: |
+          missing=0
+          for dir in infra/bootstrap infra/environments/dev infra/environments/prod; do
+            [ -f "$dir/.terraform.lock.hcl" ] || { echo "::error::$dir/.terraform.lock.hcl is missing. Run infra/scripts/update-locks.sh and commit the result."; missing=1; }
+          done
+          exit $missing
+      - name: Validate every stack (no AWS access needed)
+        run: |
+          for dir in infra/bootstrap infra/environments/dev infra/environments/prod; do
+            echo "::group::validate $dir"
+            terraform -chdir="$dir" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$dir" validate
+            echo "::endgroup::"
+          done
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      # Installed from PyPI at a fixed version instead of using a third-party GitHub Action.
+      - name: Policy scan (Checkov)
+        run: |
+          pip install --quiet checkov==3.4.14
+          # Every skipped check is explained in docs/infrastructure/WELL_ARCHITECTED.md
+          checkov -d infra --framework terraform --quiet --compact --skip-check "$(tr -d ' \n' < infra/checkov-skips.txt)"
+
+  # A read-only plan of the dev environment, so a reviewer sees what the pull request would change.
+  # Production is not planned here: its plan runs from main, in the Deploy workflow, before approval.
+  plan-dev:
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Needs the OIDC token, which pull requests from forks do not get.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: "1.11.4", terraform_wrapper: false}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN_DEV }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: ./.github/actions/terraform-init
+        with:
+          directory: infra/environments/dev
+          bucket: ${{ vars.TFSTATE_BUCKET }}
+          region: ${{ vars.AWS_REGION }}
+          kms-key-arn: ${{ vars.TFSTATE_KMS_KEY_ARN }}
+      - name: Plan and check against the rules
+        working-directory: infra/environments/dev
+        env:
+          TF_VAR_image_tag: ${{ github.sha }}
+        run: |
+          terraform plan -input=false -lock=false -no-color -out=tfplan
+          terraform show -json tfplan > plan.json
+          python3 ../../scripts/plan_guard.py plan.json >> "$GITHUB_STEP_SUMMARY"

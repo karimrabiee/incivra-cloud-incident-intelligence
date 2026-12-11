@@ -1,0 +1,312 @@
+name: Deploy
+# One release = three jobs, always in this order:
+#
+#   ci     tests, lint, audit, image scan (skipped for a rollback)
+#   plan   Terraform plan with a READ-ONLY AWS role. The plan is checked against hard rules
+#          (infra/scripts/plan_guard.py) and written to the run summary.
+#   apply  Starts only after the GitHub Environment's required reviewers approve, which means
+#          they approve after reading the real plan. Builds the image, applies exactly the saved
+#          plan (which also runs the database migration), waits for the rollout, smoke-tests.
+#
+# dev          every push to main deploys by itself (the "dev" Environment has no reviewers)
+# production   run this workflow by hand. The "production" Environment needs required reviewers
+#              and "deployment branches: main only"
+# rollback     run by hand with image_tag = full commit SHA of an older image that is already
+#              pushed. Tests are skipped (that image was tested when it was built) and the
+#              database migration is not run
+# first run    the image repository does not exist yet, so the first run only creates it.
+#              Run the workflow a second time to deploy
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [dev, production]
+        default: dev
+      image_tag:
+        description: Rollback only. Full 40-character commit SHA of an image that is already pushed. Empty = deploy this commit.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment || 'dev' }}
+  cancel-in-progress: false # never interrupt a running deployment
+
+# A rule used in both jobs: text that a person can type (image_tag) or that an administrator sets
+# (repository variables) is only ever read from an environment variable inside a script. It is
+# never pasted into the script with ${{ }}, which is how script injection happens.
+jobs:
+  ci:
+    if: ${{ inputs.image_tag == '' }}
+    uses: ./.github/workflows/ci.yml
+
+  # ==========================================================================================
+  plan:
+    needs: ci
+    if: ${{ !cancelled() && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # sign in to AWS with OIDC
+    outputs:
+      stack: ${{ steps.context.outputs.stack }}
+      tag: ${{ steps.context.outputs.tag }}
+      mode: ${{ steps.registry.outputs.mode }}
+      plan_sha256: ${{ steps.save.outputs.sha256 }}
+    env:
+      ENVIRONMENT: ${{ inputs.environment || 'dev' }}
+      ROLLBACK_TAG: ${{ inputs.image_tag }}
+      PLAN_ROLE_DEV: ${{ vars.AWS_PLAN_ROLE_ARN_DEV }}
+      PLAN_ROLE_PROD: ${{ vars.AWS_PLAN_ROLE_ARN_PROD }}
+      CERTIFICATE_ARN_PROD: ${{ vars.CERTIFICATE_ARN_PROD }}
+      DOMAIN_NAME_PROD: ${{ vars.DOMAIN_NAME_PROD }}
+      ALERT_EMAILS_DEV: ${{ vars.ALERT_EMAILS_DEV }}
+      ALERT_EMAILS_PROD: ${{ vars.ALERT_EMAILS_PROD }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+
+      - name: Decide what to deploy, and refuse anything odd
+        id: context
+        run: |
+          require() { [ -n "${!1}" ] || { echo "::error::Set the repository variable $2"; exit 1; }; }
+          require AWS_REGION AWS_REGION
+          require TFSTATE_BUCKET TFSTATE_BUCKET
+          require TFSTATE_KMS_KEY_ARN TFSTATE_KMS_KEY_ARN
+
+          if [ "$ENVIRONMENT" = production ]; then
+            stack=prod
+            require PLAN_ROLE_PROD AWS_PLAN_ROLE_ARN_PROD
+            require CERTIFICATE_ARN_PROD CERTIFICATE_ARN_PROD
+            require DOMAIN_NAME_PROD DOMAIN_NAME_PROD
+            [[ "$CERTIFICATE_ARN_PROD" =~ ^arn:aws:acm:[a-z0-9-]+:[0-9]{12}:certificate/[A-Za-z0-9-]+$ ]] \
+              || { echo "::error::CERTIFICATE_ARN_PROD is not an ACM certificate ARN"; exit 1; }
+            [[ "$DOMAIN_NAME_PROD" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] \
+              || { echo "::error::DOMAIN_NAME_PROD is not a host name"; exit 1; }
+            role="$PLAN_ROLE_PROD"; emails="${ALERT_EMAILS_PROD:-[]}"
+            certificate="$CERTIFICATE_ARN_PROD"; domain="$DOMAIN_NAME_PROD"
+          else
+            stack=dev
+            require PLAN_ROLE_DEV AWS_PLAN_ROLE_ARN_DEV
+            role="$PLAN_ROLE_DEV"; emails="${ALERT_EMAILS_DEV:-[]}"
+            certificate=""; domain=""
+          fi
+          [[ "$emails" =~ ^\[[^$'\n']*\]$ ]] || { echo "::error::ALERT_EMAILS must be a JSON list on one line"; exit 1; }
+
+          if [ -n "$ROLLBACK_TAG" ]; then
+            [[ "$ROLLBACK_TAG" =~ ^[0-9a-f]{40}$ ]] \
+              || { echo "::error::image_tag must be a full 40-character lower-case commit SHA"; exit 1; }
+            tag="$ROLLBACK_TAG"
+            echo "TF_VAR_run_migrations=false" >> "$GITHUB_ENV"
+          else
+            tag="$GITHUB_SHA"
+          fi
+
+          {
+            echo "stack=$stack"; echo "tag=$tag"; echo "role=$role"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "STACK=$stack"
+            echo "TF_VAR_image_tag=$tag"
+            echo "TF_VAR_certificate_arn=$certificate"
+            echo "TF_VAR_domain_name=$domain"
+            echo "TF_VAR_alert_emails=$emails"
+          } >> "$GITHUB_ENV"
+          if [ "$stack" = prod ]; then echo "STRICT=--strict" >> "$GITHUB_ENV"; fi
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          TFSTATE_BUCKET: ${{ vars.TFSTATE_BUCKET }}
+          TFSTATE_KMS_KEY_ARN: ${{ vars.TFSTATE_KMS_KEY_ARN }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: "1.11.4", terraform_wrapper: false}
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ steps.context.outputs.role }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: ./.github/actions/terraform-init
+        with:
+          directory: infra/environments/${{ steps.context.outputs.stack }}
+          bucket: ${{ vars.TFSTATE_BUCKET }}
+          region: ${{ vars.AWS_REGION }}
+          kms-key-arn: ${{ vars.TFSTATE_KMS_KEY_ARN }}
+
+      - name: Does the image repository exist? Does the rollback image?
+        id: registry
+        run: |
+          repo="incivra-$STACK"
+          if aws ecr describe-repositories --repository-names "$repo" >/dev/null 2>&1; then
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+            if [ -n "$ROLLBACK_TAG" ] && ! aws ecr describe-images --repository-name "$repo" \
+                 --image-ids imageTag="$ROLLBACK_TAG" >/dev/null 2>&1; then
+              echo "::error::Image $ROLLBACK_TAG is not in $repo, so there is nothing to roll back to."
+              exit 1
+            fi
+          else
+            echo "mode=registry" >> "$GITHUB_OUTPUT"
+            echo "::notice::First run: this plan only creates the image repository. Run the workflow again to deploy."
+          fi
+
+      - name: Plan
+        working-directory: infra/environments/${{ steps.context.outputs.stack }}
+        env:
+          MODE: ${{ steps.registry.outputs.mode }}
+        run: |
+          target=()
+          if [ "$MODE" = registry ]; then target=(-target=module.platform.module.registry); fi
+          terraform plan -input=false -lock=false -no-color -out=tfplan "${target[@]}"
+          terraform show -json tfplan > plan.json
+
+      - name: Check the plan against the rules and show it to the reviewer
+        working-directory: infra/environments/${{ steps.context.outputs.stack }}
+        run: |
+          guard=(python3 ../../scripts/plan_guard.py plan.json)
+          if [ -n "${STRICT:-}" ]; then guard+=("$STRICT"); fi
+          set +e
+          "${guard[@]}" > report.md
+          verdict=$?
+          set -e
+          terraform show -no-color tfplan > plan.txt
+          {
+            cat report.md
+            echo '<details><summary>Full terraform plan</summary>'; echo; echo '```'
+            head -c 400000 plan.txt
+            echo '```'; echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$verdict"
+
+      - name: Save the plan for the apply job
+        id: save
+        working-directory: infra/environments/${{ steps.context.outputs.stack }}
+        run: echo "sha256=$(sha256sum tfplan | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: infra/environments/${{ steps.context.outputs.stack }}/tfplan
+          retention-days: 1 # a plan can hold sensitive values: keep it only as long as needed
+          if-no-files-found: error
+
+  # ==========================================================================================
+  apply:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Required reviewers are enforced here: this job does not start until they approve.
+    environment: ${{ inputs.environment || 'dev' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STACK: ${{ needs.plan.outputs.stack }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      MODE: ${{ needs.plan.outputs.mode }}
+      EXPECTED_PLAN_SHA256: ${{ needs.plan.outputs.plan_sha256 }}
+      DEPLOY_ROLE_DEV: ${{ vars.AWS_DEPLOY_ROLE_ARN_DEV }}
+      DEPLOY_ROLE_PROD: ${{ vars.AWS_DEPLOY_ROLE_ARN_PROD }}
+      DOMAIN_NAME_PROD: ${{ vars.DOMAIN_NAME_PROD }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+
+      - name: Pick the deploy role
+        id: role
+        run: |
+          if [ "$STACK" = prod ]; then role="$DEPLOY_ROLE_PROD"; else role="$DEPLOY_ROLE_DEV"; fi
+          [ -n "$role" ] || { echo "::error::Set the repository variable AWS_DEPLOY_ROLE_ARN_$STACK"; exit 1; }
+          echo "role=$role" >> "$GITHUB_OUTPUT"
+
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: "1.11.4", terraform_wrapper: false}
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ steps.role.outputs.role }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: ./.github/actions/terraform-init
+        with:
+          directory: infra/environments/${{ needs.plan.outputs.stack }}
+          bucket: ${{ vars.TFSTATE_BUCKET }}
+          region: ${{ vars.AWS_REGION }}
+          kms-key-arn: ${{ vars.TFSTATE_KMS_KEY_ARN }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: infra/environments/${{ needs.plan.outputs.stack }}
+
+      - name: Make sure this is the plan the reviewer saw
+        working-directory: infra/environments/${{ needs.plan.outputs.stack }}
+        run: |
+          actual=$(sha256sum tfplan | cut -d' ' -f1)
+          [ "$actual" = "$EXPECTED_PLAN_SHA256" ] || { echo "::error::The plan file changed after it was reviewed"; exit 1; }
+
+      - name: Build and push the image (tags are immutable; skipped when it already exists)
+        if: ${{ env.MODE == 'full' }}
+        run: |
+          repo="incivra-$STACK"
+          uri=$(aws ecr describe-repositories --repository-names "$repo" --query 'repositories[0].repositoryUri' --output text)
+          if aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+            echo "Image $TAG is already in the registry"
+          else
+            aws ecr get-login-password | docker login --username AWS --password-stdin "${uri%%/*}"
+            docker build -t "$uri:$TAG" "$GITHUB_WORKSPACE"
+            docker push "$uri:$TAG"
+          fi
+
+      # The saved plan is applied as it is: no new plan, no -target, no -auto-approve of anything
+      # the reviewer did not see. If the state changed since the plan, Terraform refuses.
+      - name: Apply the reviewed plan (this also migrates the database)
+        working-directory: infra/environments/${{ needs.plan.outputs.stack }}
+        run: terraform apply -input=false -lock-timeout=300s tfplan
+
+      - name: Stop here after creating the image repository
+        if: ${{ env.MODE == 'registry' }}
+        run: echo "::notice::The image repository now exists. Run the Deploy workflow again to deploy the application."
+
+      - name: Confirm the new version is live (a rolled-back deployment fails here)
+        if: ${{ env.MODE == 'full' }}
+        working-directory: infra/environments/${{ needs.plan.outputs.stack }}
+        run: |
+          cluster=$(terraform output -raw cluster_name)
+          for svc in "$(terraform output -raw api_service_name)" "$(terraform output -raw worker_service_name)"; do
+            # shellcheck disable=SC2016  # the backticks are JMESPath literals, not shell
+            state=$(aws ecs describe-services --cluster "$cluster" --services "$svc" \
+              --query 'services[0].deployments[?status==`PRIMARY`]|[0].rolloutState' --output text)
+            echo "$svc rolloutState=$state"
+            [ "$state" = COMPLETED ] || { echo "Deployment of $svc did not complete"; exit 1; }
+          done
+
+      - name: Smoke test through the load balancer
+        if: ${{ env.MODE == 'full' }}
+        working-directory: infra/environments/${{ needs.plan.outputs.stack }}
+        run: |
+          alb=$(terraform output -raw application_url_host)
+          if [ "$STACK" = prod ]; then
+            host="$DOMAIN_NAME_PROD"; scheme=https
+            ip=$(getent hosts "$alb" | awk 'NR==1{print $1}')
+            resolve=(--resolve "$host:443:$ip")
+          else
+            host="$alb"; scheme=http; resolve=()
+          fi
+          for path in /health /health/ready; do
+            ok=no
+            for _ in $(seq 1 12); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "${resolve[@]}" "$scheme://$host$path" || true)
+              [ "$code" = 200 ] && { ok=yes; break; }
+              sleep 10
+            done
+            [ "$ok" = yes ] || { echo "Smoke test failed for $path (last status $code)"; exit 1; }
+            echo "$path ok"
+          done
