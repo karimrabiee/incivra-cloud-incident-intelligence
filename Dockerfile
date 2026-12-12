@@ -22,6 +22,13 @@ ENV PATH=/opt/venv/bin:$PATH \
 RUN groupadd --system --gid 10001 incivra \
  && useradd --system --uid 10001 --gid incivra --no-create-home --shell /usr/sbin/nologin incivra
 COPY --from=builder /opt/venv /opt/venv
+# Security: apply fixed OS packages, and remove the package installer (pip) and its bundled
+# libraries from the final image. Nothing is installed at run time.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && /usr/local/bin/python -m pip uninstall -y pip setuptools wheel \
+ && /opt/venv/bin/python -m pip uninstall -y pip setuptools wheel
 WORKDIR /srv
 COPY --chown=root:root app ./app
 COPY --chown=root:root worker ./worker
