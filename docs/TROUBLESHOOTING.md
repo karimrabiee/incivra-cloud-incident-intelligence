@@ -7,6 +7,8 @@ Problems met while running this project, with the cause and the fix. Only proble
 | 1 | [GitHub login cannot open a browser](#1-github-login-cannot-open-a-browser) | WSL, GitHub CLI | Solved |
 | 2 | [Lock file script looks frozen](#2-lock-file-script-looks-frozen) | Terraform | Solved |
 | 3 | [Compose asks for POSTGRES_PASSWORD](#3-compose-asks-for-postgres_password) | Docker Compose | Workaround; `.env.example` still to be fixed |
+| 4 | [Image scan fails in CI](#4-image-scan-fails-in-ci) | Docker, Trivy | Solved |
+| 5 | [plan-dev fails without AWS](#5-plan-dev-fails-without-aws) | GitHub Actions | Solved: skipped until AWS is configured |
 
 ## 1. GitHub login cannot open a browser
 
@@ -74,6 +76,40 @@ chmod 600 .env   # only you can read it, even if the file already existed
 **Check:** `docker compose config -q && echo OK` prints `OK`, and `git check-ignore .env` prints `.env`.
 
 **Lesson:** an example settings file must contain every required setting.
+
+## 4. Image scan fails in CI
+
+**Date:** 2026-12-12
+
+**Symptom:** the `image` check fails. Trivy lists 14 HIGH vulnerabilities that already have a fix.
+
+**Cause:** 9 were in operating system packages of the base image, and 5 in Python packages that were removed together with pip.
+
+**Fix:** the runtime stage of the `Dockerfile` now installs the available OS updates and removes pip, which is needed only while building (pull request #6).
+
+**Check:** the `image` check passes. Locally, this command ends with exit code 0:
+```bash
+trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 incivra:0.5.1
+```
+
+**Lesson:** do not ship tools the application does not need at run time. New vulnerabilities are published all the time, so this check can fail again without a code change.
+
+## 5. plan-dev fails without AWS
+
+**Date:** 2026-12-12
+
+**Symptom**
+```text
+Input required and not supplied: aws-region
+```
+
+**Cause:** the job signs in to AWS to show what would change, but the AWS account and the repository variables are not set up yet.
+
+**Fix:** the job now runs only when the `AWS_PLAN_ROLE_ARN_DEV` repository variable is set. It starts again by itself after the AWS setup.
+
+**Check:** `gh pr checks` shows `plan-dev` as skipped and `static` as passed.
+
+**Lesson:** a check that is always red teaches people to ignore red. Skipped is not passed: until AWS is ready, no plan has been tested.
 
 ## Template for a new entry
 
