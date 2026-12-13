@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ headline.text }} | INCIVRA{% endblock %}
+{% block content %}
+<div data-refresh="/ui/overview" aria-live="off">
+  {% include "partials/overview_body.html" %}
+</div>
+{% endblock %}

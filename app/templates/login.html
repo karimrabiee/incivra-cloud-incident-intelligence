@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | INCIVRA</title>
+  <meta name="color-scheme" content="light dark">
+  <link rel="preload" href="/static/fonts/bricolage-grotesque-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/instrument-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body class="auth">
+  <header class="topbar">
+    <span class="wordmark">
+      {% include "partials/mark.html" %}
+      <span>INCIVRA</span>
+    </span>
+  </header>
+  <main id="main" class="auth-main">
+    <div class="auth-panel">
+      <div>
+        <h1 class="headline">Sign in</h1>
+        <p class="auth-lede">Availability checks, incidents and response history for your websites and APIs.</p>
+      </div>
+      <form class="form" data-login-form novalidate>
+        <div class="field">
+          <label for="l-user">Username</label>
+          <input id="l-user" name="username" maxlength="64" required autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
+        </div>
+        <div class="field">
+          <label for="l-pass">Password</label>
+          <input id="l-pass" name="password" type="password" maxlength="256" required autocomplete="current-password">
+        </div>
+        <p class="form-error" role="alert" data-form-error></p>
+        <div class="form-actions">
+          <button type="submit" class="button button--primary" data-submit-label>Sign in</button>
+        </div>
+        {% if registration_enabled %}<p class="field-hint">Registration is open through the API: <code>POST /api/auth/register</code>.</p>{% endif %}
+      </form>
+    </div>
+  </main>
+</body>
+</html>

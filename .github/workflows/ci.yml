@@ -1,0 +1,58 @@
+name: CI
+on:
+  pull_request:
+  workflow_call:   # the deploy workflow runs the same checks before it deploys
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: ci, POSTGRES_PASSWORD: ci, POSTGRES_DB: ci}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      INCIVRA_TEST_DATABASE_URL: postgresql+psycopg://ci:ci@127.0.0.1:5432/ci
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -r requirements.lock
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q
+      - run: pip-audit -r requirements.lock
+      - name: Documentation says what is true (version, test count, no stale claims)
+        run: python scripts/check_docs.py
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: docker build -t incivra:ci .
+      # Run from the official image (a fixed version) instead of a third-party GitHub Action.
+      - name: Scan image (fails on fixable HIGH/CRITICAL)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.58.1 image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 incivra:ci
+      - name: Image runs as non-root and answers /health
+        run: |
+          test "$(docker run --rm --entrypoint id incivra:ci -u)" = "10001"
+          docker run -d --name smoke -e INCIVRA_DATABASE_URL=postgresql+psycopg://x:x@127.0.0.1/x incivra:ci
+          for _ in $(seq 1 20); do docker exec smoke python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=2)" && exit 0; sleep 1; done
+          docker logs smoke; exit 1

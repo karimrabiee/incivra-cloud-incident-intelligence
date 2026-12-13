@@ -1,0 +1,22 @@
+name: Workflow lint
+# Checks the workflow files themselves: syntax (actionlint) and security (zizmor), for example
+# script injection, over-broad permissions and unpinned actions.
+on:
+  pull_request:
+    paths: [".github/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install --quiet actionlint-py==1.7.7.23 zizmor==1.33.1
+      - run: actionlint
+      - run: zizmor --offline --no-progress --min-severity low .

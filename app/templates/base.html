@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}INCIVRA{% endblock %}</title>
+  <meta name="color-scheme" content="light dark">
+  <link rel="preload" href="/static/fonts/bricolage-grotesque-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/instrument-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="wordmark" href="/" aria-label="INCIVRA, overview">
+      {% include "partials/mark.html" %}
+      <span>INCIVRA</span>
+    </a>
+    <div class="topbar-actions">
+      <button type="button" class="button button--primary" data-open-monitor-form>Add monitor</button>
+      <button type="button" class="button" data-logout title="Signed in as {{ username }}">Sign out</button>
+    </div>
+  </header>
+
+  <div class="banner" role="status" aria-live="polite" hidden data-connection-banner></div>
+
+  <main id="main" class="page">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <p>Uptime is measured from individual checks, so outages shorter than the check interval can be missed.</p>
+  </footer>
+
+  <dialog class="sheet" data-monitor-dialog aria-labelledby="monitor-form-title">
+    <form class="form" data-monitor-form novalidate>
+      <h2 id="monitor-form-title" data-form-title>Add monitor</h2>
+      <input type="hidden" name="id">
+      <div class="field">
+        <label for="f-name">Name</label>
+        <input id="f-name" name="name" maxlength="100" required autocomplete="off" placeholder="Checkout API">
+        <p class="field-error" data-error-for="name"></p>
+      </div>
+      <div class="field">
+        <label for="f-url">URL</label>
+        <input id="f-url" name="url" type="url" maxlength="2048" required autocomplete="off" spellcheck="false" placeholder="https://example.com/health">
+        <p class="field-hint">Public http or https address on port {{ settings.allowed_ports|join(" or ") if settings is defined else "80 or 443" }}. Redirects are not followed.</p>
+        <p class="field-error" data-error-for="url"></p>
+      </div>
+      <div class="field">
+        <label for="f-interval">Check every</label>
+        <select id="f-interval" name="interval_seconds">
+          <option value="30">30 seconds</option>
+          <option value="60" selected>1 minute</option>
+          <option value="300">5 minutes</option>
+          <option value="900">15 minutes</option>
+          <option value="3600">1 hour</option>
+          <option value="86400">24 hours</option>
+        </select>
+        <p class="field-error" data-error-for="interval_seconds"></p>
+      </div>
+      <p class="form-error" role="alert" data-form-error></p>
+      <div class="form-actions">
+        <button type="button" class="button" data-close-dialog>Cancel</button>
+        <button type="submit" class="button button--primary" data-submit-label>Add monitor</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sheet sheet--small" data-confirm-dialog aria-labelledby="confirm-title">
+    <form method="dialog" class="form">
+      <h2 id="confirm-title" data-confirm-title>Delete monitor?</h2>
+      <p data-confirm-text></p>
+      <div class="form-actions">
+        <button value="cancel" class="button">Keep it</button>
+        <button value="confirm" class="button button--danger" data-confirm-button>Delete monitor</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

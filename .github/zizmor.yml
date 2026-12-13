@@ -1,0 +1,13 @@
+# Actions from these publishers may be pinned to a major version tag (Dependabot keeps them
+# current). Anything else must be pinned to a full commit hash.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        actions/*: ref-pin
+        aws-actions/*: ref-pin
+        hashicorp/*: ref-pin
+        "*": hash-pin
+  # The "$/..." form for local actions is too new to rely on; "./..." works everywhere.
+  self-repository:
+    disable: true

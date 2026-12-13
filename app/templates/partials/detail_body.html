@@ -1,0 +1,83 @@
+{% from "macros.html" import status_badge, pulse, incident_item %}
+<section class="hero hero--{{ headline.tone }} hero--detail" aria-labelledby="monitor-headline"
+         data-monitor='{{ {"id": monitor.id|string, "name": monitor.name, "url": monitor.url, "interval_seconds": monitor.interval_seconds, "enabled": monitor.enabled}|tojson }}'>
+  <div class="hero-text">
+    <h1 id="monitor-headline" class="headline">{{ headline.text }}</h1>
+    <p class="hero-url"><a href="{{ monitor.url }}" rel="noopener noreferrer nofollow" target="_blank">{{ monitor.url }}</a></p>
+    <p class="hero-note">
+      Checked {{ interval(monitor.interval_seconds) }}.
+      {% if monitor.last_checked_at %}Last check <time datetime="{{ monitor.last_checked_at.isoformat() }}" data-relative>{{ ago(monitor.last_checked_at, now) }}</time>.{% endif %}
+      {% if monitor.status == "FAILING" %}{{ monitor.consecutive_failures }} failed in a row; {{ settings.failure_threshold }} open an incident.{% endif %}
+    </p>
+    {% if monitor.enabled and not worker_online %}
+    <p class="worker-warning" role="alert"><strong>The worker is not running,</strong> so this status may be out of date.</p>
+    {% endif %}
+    <div class="actions">
+      <button type="button" class="button" data-edit-monitor>Edit</button>
+      {% if monitor.enabled %}
+      <button type="button" class="button" data-toggle-monitor data-enabled="false">Pause</button>
+      {% else %}
+      <button type="button" class="button button--primary" data-toggle-monitor data-enabled="true">Resume</button>
+      {% endif %}
+      <button type="button" class="button button--quiet-danger" data-delete-monitor>Delete</button>
+    </div>
+  </div>
+  <dl class="facts">
+    {% for w in uptime %}
+    <div class="fact">
+      <dt>Uptime, last {{ w.window|replace("h", " h")|replace("d", " days") }}</dt>
+      <dd>{{ percent(w.uptime_percent) }}</dd>
+      <dd class="fact-sub">{{ "{:,}".format(w.checks) }} checks</dd>
+    </div>
+    {% endfor %}
+    <div class="fact">
+      <dt>Status</dt><dd class="fact-status">{{ status_badge(monitor.status) }}</dd>
+    </div>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="pulse-title">
+  <div class="panel-head">
+    <h2 id="pulse-title">Last {{ beats|length if beats else 60 }} checks</h2>
+    <p class="panel-hint">Height is response time; red is a failure. Hover a bar for details.</p>
+  </div>
+  {{ pulse(beats, "wide") }}
+</section>
+
+<section class="panel" aria-labelledby="chart-title">
+  <div class="panel-head">
+    <h2 id="chart-title">Response time, last 24 hours</h2>
+    <p class="panel-hint legend">
+      <span class="key key--median"></span>Median per hour
+      <span class="key key--p95"></span>95th percentile
+    </p>
+  </div>
+  {% if chart %}
+  <svg class="chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img"
+       aria-label="Hourly median and 95th percentile response time over the last 24 hours, {{ chart.points }} hours with data">
+    {% for t in chart.y_ticks %}
+    <line class="grid" x1="{{ chart.plot_left }}" x2="{{ chart.plot_right }}" y1="{{ t.pos }}" y2="{{ t.pos }}"/>
+    <text class="axis" x="{{ chart.plot_left - 8 }}" y="{{ t.pos + 4 }}" text-anchor="end">{{ t.label }}</text>
+    {% endfor %}
+    {% for t in chart.x_ticks %}
+    <text class="axis" x="{{ t.pos }}" y="{{ chart.plot_bottom + 22 }}" text-anchor="middle">{{ t.label }}</text>
+    {% endfor %}
+    <path class="series series--p95" d="{{ chart.p95_path }}"/>
+    <path class="series series--median" d="{{ chart.median_path }}"/>
+  </svg>
+  <p class="chart-note">Times in UTC. Gaps are hours without a successful check.</p>
+  {% else %}
+  <p class="quiet-empty">No successful checks in the last 24 hours, so there is nothing to chart yet.</p>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="monitor-incidents-title">
+  <div class="panel-head"><h2 id="monitor-incidents-title">Incidents</h2></div>
+  {% if incidents %}
+  <ol class="incidents">
+    {% for incident, name in incidents %}{{ incident_item(incident, name, now, show_monitor=False) }}{% endfor %}
+  </ol>
+  {% else %}
+  <p class="quiet-empty">No incidents for this monitor.</p>
+  {% endif %}
+</section>

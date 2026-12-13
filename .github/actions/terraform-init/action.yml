@@ -1,0 +1,33 @@
+name: Terraform init
+description: >
+  Write backend.hcl from the repository variables and run terraform init.
+  The provider lock file must exist and must match: the run fails instead of picking a new provider version.
+
+inputs:
+  directory:
+    description: Terraform root module, for example infra/environments/dev
+    required: true
+  bucket:
+    description: State bucket
+    required: true
+  region:
+    description: AWS region of the state bucket
+    required: true
+  kms-key-arn:
+    description: Key that encrypts the state
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        # Values reach the shell only as environment variables, never pasted into the script text.
+        STATE_BUCKET: ${{ inputs.bucket }}
+        STATE_REGION: ${{ inputs.region }}
+        STATE_KMS_KEY: ${{ inputs.kms-key-arn }}
+      run: |
+        printf 'bucket     = "%s"\nregion     = "%s"\nkms_key_id = "%s"\n' \
+          "$STATE_BUCKET" "$STATE_REGION" "$STATE_KMS_KEY" > backend.hcl
+        terraform init -input=false -lockfile=readonly -backend-config=backend.hcl
