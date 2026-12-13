@@ -8,7 +8,12 @@ name: Deploy
 #          they approve after reading the real plan. Builds the image, applies exactly the saved
 #          plan (which also runs the database migration), waits for the rollout, smoke-tests.
 #
-# dev          every push to main deploys by itself (the "dev" Environment has no reviewers)
+# dev          run by hand for now (KNOWN_ISSUES #23). To deploy dev on every merge again, first
+#              set the AWS repository variables, limit the "dev" Environment to main, turn on the
+#              budget alarm and finish one manual dev deploy. Then add under "on:":
+#                push:
+#                  branches: [main]
+#                  paths-ignore: ["docs/**", "**/*.md"]
 # production   run this workflow by hand. The "production" Environment needs required reviewers
 #              and "deployment branches: main only"
 # rollback     run by hand with image_tag = full commit SHA of an older image that is already
@@ -17,9 +22,6 @@ name: Deploy
 # first run    the image repository does not exist yet, so the first run only creates it.
 #              Run the workflow a second time to deploy
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["docs/**", "**/*.md"]
   workflow_dispatch:
     inputs:
       environment:
