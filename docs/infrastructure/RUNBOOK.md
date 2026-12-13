@@ -23,7 +23,7 @@ The workflow validates these before using them and names the missing one.
 
 ## B. First deployment (dev)
 Costs money (see `COST_AND_CLEANUP.md`); approve it first.
-1. Merge to `main` or run **Deploy**, environment `dev`, from `main`.
+1. Run **Deploy** by hand, environment `dev`, from `main`. A merge to `main` does not deploy: the automatic dev deploy is turned off until the AWS setup is finished.
 2. **First run only creates the image repository** (the plan says so). Run **Deploy** again.
 3. Second run: plan, apply (builds the image, creates everything, runs the migration, waits for the rollout, smoke-tests). Expect about 15-25 minutes (RDS).
 4. Create the first user: ECS console, "Run new task", family `incivra-dev-api`, private subnets and the tasks security group from the stack outputs, command override `python,-m,app.cli,create-user,--username,YOU`, environment override `INCIVRA_NEW_PASSWORD`. Delete the task definition override afterwards. (The task already has the database settings.)
@@ -31,7 +31,7 @@ Costs money (see `COST_AND_CLEANUP.md`); approve it first.
 6. When done testing, destroy dev (section G).
 
 ## C. Normal release
-Merge to `main`: dev deploys itself. Production: run **Deploy**, environment `production`, from `main`. Open the run: the **plan** job writes its report to the summary (BLOCKED, ATTENTION, all changes). When the plan job finishes, the reviewers get the approval request. **Read the ATTENTION list and the plan before approving.** After approval the exact saved plan is applied. The run fails by itself when a rule is broken, the plan changed after review, the migration fails, a rollout does not complete, or the smoke test fails.
+Merge to `main`, then run **Deploy**, environment `dev`, by hand. Production: run **Deploy**, environment `production`, from `main`. Open the run: the **plan** job writes its report to the summary (BLOCKED, ATTENTION, all changes). When the plan job finishes, the reviewers get the approval request. **Read the ATTENTION list and the plan before approving.** After approval the exact saved plan is applied. The run fails by itself when a rule is broken, the plan changed after review, the migration fails, a rollout does not complete, or the smoke test fails.
 
 If a rule blocks a change you really need (for example replacing a resource), change the rule or the allow-list in `infra/scripts/plan_guard.py` in a reviewed pull request; do not bypass the pipeline.
 

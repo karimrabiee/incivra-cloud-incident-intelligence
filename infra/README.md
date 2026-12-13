@@ -2,7 +2,7 @@
 
 Release: 0.5.1
 
-Status: **written, statically checked (Checkov, wiring tests), reviewed three times; never validated by Terraform and never applied to AWS.** See `docs/infrastructure/REVIEWS.md` for what was and was not verified. Needs Terraform 1.11 or newer.
+Status: **written, statically checked (Checkov, wiring tests), reviewed three times, validated locally; never planned or applied to AWS.** See `docs/infrastructure/REVIEWS.md` for what was and was not verified. Needs Terraform 1.11 or newer.
 
 ## Layout
 
@@ -37,10 +37,10 @@ infra/
 
 ## Setup order (details in `docs/infrastructure/RUNBOOK.md`)
 
-0. `infra/scripts/update-locks.sh`, then commit the three `.terraform.lock.hcl` files (CI refuses to run without them).
+0. The three `.terraform.lock.hcl` files are committed. Run `infra/scripts/update-locks.sh` only when you change the provider version, then commit the result.
 1. `bootstrap/` (administrator, local state): creates the state bucket and the CI roles.
 2. Set the GitHub repository variables and the two Environments listed in the runbook.
-3. Push to `main` (dev plans, then deploys) or run the **Deploy** workflow (production: plan, reviewers approve, apply).
+3. Run the **Deploy** workflow by hand (dev or production: plan, approval if the Environment requires it, apply). The automatic dev deploy on push to `main` is turned off until the AWS setup is finished.
 
 ## Local commands
 
