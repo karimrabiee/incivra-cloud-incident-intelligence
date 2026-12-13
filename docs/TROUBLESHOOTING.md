@@ -9,6 +9,7 @@ Problems met while running this project, with the cause and the fix. Only proble
 | 3 | [Compose asks for POSTGRES_PASSWORD](#3-compose-asks-for-postgres_password) | Docker Compose | Workaround; `.env.example` still to be fixed |
 | 4 | [Image scan fails in CI](#4-image-scan-fails-in-ci) | Docker, Trivy | Solved |
 | 5 | [plan-dev fails without AWS](#5-plan-dev-fails-without-aws) | GitHub Actions | Solved: skipped until AWS is configured |
+| 6 | [Pull request: "Head ref must be a branch"](#6-pull-request-head-ref-must-be-a-branch) | GitHub CLI | Solved |
 
 ## 1. GitHub login cannot open a browser
 
@@ -110,6 +111,27 @@ Input required and not supplied: aws-region
 **Check:** `gh pr checks` shows `plan-dev` as skipped and `static` as passed.
 
 **Lesson:** a check that is always red teaches people to ignore red. Skipped is not passed: until AWS is ready, no plan has been tested.
+
+## 6. Pull request: "Head ref must be a branch"
+
+**Date:** 2026-12-13
+
+**Symptom:** `gh pr create` fails, and running it again gives the same error.
+```text
+pull request create failed: GraphQL: Head sha can't be blank, Base sha can't be blank,
+No commits between release/0.5.1 and docs/licence-and-security-policy, Head ref must be a branch
+```
+
+**Cause:** the branch had commits on the local machine but had not been pushed. A pull request is created on GitHub, and GitHub did not have that branch.
+
+**Fix:** push first, then create the pull request:
+```bash
+git push -u origin docs/licence-and-security-policy
+```
+
+**Check:** `git status -sb` shows `...origin/<branch>` next to the branch name, so the branch has an upstream on GitHub.
+
+**Lesson:** read an error before running the same command again. The same input gives the same error.
 
 ## Template for a new entry
 
