@@ -52,8 +52,9 @@ jobs:
     needs: static
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Needs the OIDC token, which pull requests from forks do not get.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Needs the OIDC token, which pull requests from forks do not get, and the AWS plan role from
+    # the bootstrap stack. Until that variable is set, the job is skipped instead of always failing.
+    if: github.event.pull_request.head.repo.full_name == github.repository && vars.AWS_PLAN_ROLE_ARN_DEV != ''
     permissions:
       contents: read
       id-token: write
