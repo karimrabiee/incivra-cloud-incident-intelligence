@@ -317,7 +317,7 @@ Facts the deployment relies on:
 
 ## Licence
 
-MIT. The Bricolage Grotesque and Instrument Sans fonts in `app/static/fonts` are under
+Apache License 2.0 (see [LICENSE](LICENSE)). The Bricolage Grotesque and Instrument Sans fonts in `app/static/fonts` are under
 the SIL Open Font Licence (`OFL-Bricolage-Grotesque.txt`, `OFL-Instrument-Sans.txt`).
 
 ## Operations

@@ -8,7 +8,7 @@ version = "0.5.1"
 description = "INCIVRA: incident intelligence for websites and HTTP APIs."
 readme = "README.md"
 requires-python = ">=3.12"
-license = "MIT"
+license = "Apache-2.0"
 # Upper bounds stop an unreviewed major upgrade. httpx and httpcore are pinned
 # tightly because app/monitoring/safe_transport.py hooks into httpcore's
 # network backend (see docs/decisions/ADR-0003-ssrf-safe-transport.md).
