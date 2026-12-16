@@ -73,7 +73,7 @@ jobs:
       ALERT_EMAILS_DEV: ${{ vars.ALERT_EMAILS_DEV }}
       ALERT_EMAILS_PROD: ${{ vars.ALERT_EMAILS_PROD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
 
       - name: Decide what to deploy, and refuse anything odd
@@ -218,7 +218,7 @@ jobs:
       DEPLOY_ROLE_PROD: ${{ vars.AWS_DEPLOY_ROLE_ARN_PROD }}
       DOMAIN_NAME_PROD: ${{ vars.DOMAIN_NAME_PROD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
 
       - name: Pick the deploy role
