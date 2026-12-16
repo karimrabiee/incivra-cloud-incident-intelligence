@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - uses: hashicorp/setup-terraform@v4
         with: {terraform_version: "1.11.4", terraform_wrapper: false}
@@ -59,7 +59,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - uses: hashicorp/setup-terraform@v4
         with: {terraform_version: "1.11.4", terraform_wrapper: false}
