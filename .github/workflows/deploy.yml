@@ -128,7 +128,7 @@ jobs:
           TFSTATE_BUCKET: ${{ vars.TFSTATE_BUCKET }}
           TFSTATE_KMS_KEY_ARN: ${{ vars.TFSTATE_KMS_KEY_ARN }}
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with: {terraform_version: "1.11.4", terraform_wrapper: false}
 
       - uses: aws-actions/configure-aws-credentials@v4
@@ -228,7 +228,7 @@ jobs:
           [ -n "$role" ] || { echo "::error::Set the repository variable AWS_DEPLOY_ROLE_ARN_$STACK"; exit 1; }
           echo "role=$role" >> "$GITHUB_OUTPUT"
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with: {terraform_version: "1.11.4", terraform_wrapper: false}
 
       - uses: aws-actions/configure-aws-credentials@v4
