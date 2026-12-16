@@ -37,7 +37,7 @@ jobs:
             terraform -chdir="$dir" validate
             echo "::endgroup::"
           done
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: {python-version: "3.13"}
       # Installed from PyPI at a fixed version instead of using a third-party GitHub Action.
       - name: Policy scan (Checkov)
