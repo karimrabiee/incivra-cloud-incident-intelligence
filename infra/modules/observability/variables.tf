@@ -80,7 +80,7 @@ variable "min_healthy_targets" {
 }
 
 variable "nat_gateway_ids" {
-  description = "NAT gateways to watch for port exhaustion."
-  type        = list(string)
-  default     = []
+  description = "NAT gateways to watch for port exhaustion, keyed by availability zone (a map, so for_each keys are known at plan time)."
+  type        = map(string)
+  default     = {}
 }

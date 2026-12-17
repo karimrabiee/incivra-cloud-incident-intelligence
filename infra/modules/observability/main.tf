@@ -369,9 +369,10 @@ resource "aws_cloudwatch_metric_alarm" "alb_own_5xx" {
 
 # Port exhaustion on the NAT gateway makes checks fail although the targets are fine.
 resource "aws_cloudwatch_metric_alarm" "nat_port_errors" {
-  for_each            = toset(var.nat_gateway_ids)
+  # Keyed by zone: a NAT gateway id does not exist until apply, so it cannot be a for_each key.
+  for_each            = var.nat_gateway_ids
   alarm_name          = "${var.name}-nat-port-errors-${each.key}"
-  alarm_description   = "NAT gateway ${each.key} cannot allocate ports; outbound checks fail."
+  alarm_description   = "NAT gateway ${each.value} (${each.key}) cannot allocate ports; outbound checks fail."
   namespace           = "AWS/NATGateway"
   metric_name         = "ErrorPortAllocation"
   statistic           = "Sum"
@@ -380,7 +381,7 @@ resource "aws_cloudwatch_metric_alarm" "nat_port_errors" {
   threshold           = 0
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
-  dimensions          = { NatGatewayId = each.key }
+  dimensions          = { NatGatewayId = each.value }
   alarm_actions       = local.alarm_actions
   ok_actions          = local.alarm_actions
 }
