@@ -270,6 +270,16 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:rds!db-*"]
   }
 
+  # The same page: RDS also describes the AWS managed key alias/aws/secretsmanager for the caller.
+  # That key carries no Environment tag, so KmsManageOwnKey cannot cover it, and the first dev
+  # apply failed with KMSKeyNotAccessibleFault (CloudTrail: kms:DescribeKey AccessDenied, invoked
+  # by rds.amazonaws.com). DescribeKey returns key metadata only, never key material.
+  statement {
+    sid       = "DescribeKeysForRds"
+    actions   = ["kms:DescribeKey"]
+    resources = ["*"]
+  }
+
   statement {
     sid       = "LogBucket"
     actions   = ["s3:*"]
