@@ -166,6 +166,15 @@ data "aws_iam_policy_document" "plan_refresh" {
     actions   = ["secretsmanager:GetSecretValue"]
     resources = ["arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:${var.name}/*"]
   }
+  # The ephemeral aws_secretsmanager_random_password resources (app and database modules) are
+  # opened during every plan. GetRandomPassword only returns random characters: it reads and
+  # stores nothing, and it has no resource type, so "*" is the only possible resource.
+  # https://docs.aws.amazon.com/service-authorization/latest/reference/list_awssecretsmanager.html
+  statement {
+    sid       = "GenerateRandomPasswords"
+    actions   = ["secretsmanager:GetRandomPassword"]
+    resources = ["*"]
+  }
   statement {
     sid       = "DecryptWithThisEnvironmentKey"
     actions   = ["kms:Decrypt"]
@@ -234,6 +243,13 @@ data "aws_iam_policy_document" "deploy" {
     sid       = "Secrets"
     actions   = ["secretsmanager:*"]
     resources = ["arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:${var.name}/*"]
+  }
+
+  # Same reason as in plan_refresh: the ephemeral password resources call it on every plan and apply.
+  statement {
+    sid       = "GenerateRandomPasswords"
+    actions   = ["secretsmanager:GetRandomPassword"]
+    resources = ["*"]
   }
 
   # RDS creates and rotates the database owner's password secret itself ("rds!db-..."); the
