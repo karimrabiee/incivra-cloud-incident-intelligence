@@ -7,8 +7,8 @@ Nothing here has been run against AWS yet. Section H lists what to expect on the
 ## A. One-time setup (administrator)
 1. Requirements: an AWS account and an administrator profile, **Terraform 1.11 or newer**, a GitHub repository for this code.
 2. `infra/scripts/update-locks.sh`, then commit the three `.terraform.lock.hcl` files.
-3. `cd infra/bootstrap && terraform init && terraform apply -var github_owner=<owner> -var github_repository=<repo>` (add `-var create_oidc_provider=false` if the account already has a GitHub OIDC provider). Cost: a few cents per month.
-4. In GitHub create two Environments: `dev` (no reviewers; deployment branches: main) and `production` (**required reviewers**; deployment branches: main only). Turn on branch protection for `main` with required reviews and code owners (edit `.github/CODEOWNERS`).
+3. In GitHub create two Environments **before** the bootstrap apply, because the deploy roles trust them by name and a workflow that names a missing Environment creates it without protection: `dev` (no reviewers; deployment branches: main) and `production` (**required reviewers**; deployment branches: main only). Turn on branch protection for `main` with required reviews and code owners (edit `.github/CODEOWNERS`).
+4. Bootstrap. The trust policies use GitHub's immutable OIDC subject (`repo:OWNER@OWNER_ID/REPO@REPO_ID:...`); get the two numeric IDs with `gh api repos/OWNER/REPO --jq '.owner.id, .id'`. Then, from `infra/bootstrap`: `terraform init`, `terraform plan -out=bootstrap.tfplan -var github_owner=<owner> -var github_repository=<repo> -var github_owner_id=<id> -var github_repository_id=<id>` (add `-var create_oidc_provider=false` if the account already has a GitHub OIDC provider), read the plan, then `terraform apply bootstrap.tfplan`. Keep a copy of the local state file outside git. Cost: about $1 per month (the KMS key).
 5. Repository variables (Settings, Secrets and variables, Actions, Variables). All are repository-level:
 
 | Variable | Value |
@@ -63,7 +63,7 @@ See `COST_AND_CLEANUP.md`.
 If the first deploy fails, look here first:
 - `terraform init` says the lock file is missing or inconsistent: run `infra/scripts/update-locks.sh` and commit.
 - `terraform validate` rejects `ephemeral` or `secret_string_wo`: Terraform older than 1.11 or AWS provider older than 6.0.
-- `AssumeRoleWithWebIdentity` denied: workflow not run from `main`, or Environment name differs from the bootstrap value (`dev`, `production`).
+- `AssumeRoleWithWebIdentity` denied: workflow not run from `main`, Environment name differs from the bootstrap value (`dev`, `production`), or wrong `github_owner_id` / `github_repository_id` (compare with `gh api repos/OWNER/REPO/actions/oidc/customization/sub`).
 - AccessDenied naming a service or an `rds!db-` secret: add the action to the deploy policy in `modules/github-oidc` and re-apply the bootstrap stack (KNOWN_ISSUES 20).
 - Migration step fails: its last log lines are printed in the run; the CloudWatch group is `/incivra-<env>/migrate`.
 - WAF log delivery permission error, an ECS task that cannot start (read the stopped-task reason), `terraform fmt` differences.
