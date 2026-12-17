@@ -260,6 +260,16 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:rds!db-*"]
   }
 
+  # With manage_master_user_password, RDS creates that secret with the caller's permissions, so the
+  # role that calls CreateDBInstance needs CreateSecret and TagResource on it. A plan cannot show
+  # this gap: it only appears in the middle of an apply.
+  # https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-secrets-manager.html#rds-secrets-manager-permissions
+  statement {
+    sid       = "RdsCreatesItsManagedSecret"
+    actions   = ["secretsmanager:CreateSecret", "secretsmanager:TagResource"]
+    resources = ["arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:rds!db-*"]
+  }
+
   statement {
     sid       = "LogBucket"
     actions   = ["s3:*"]
