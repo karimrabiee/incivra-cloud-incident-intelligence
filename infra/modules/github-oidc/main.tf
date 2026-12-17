@@ -166,6 +166,15 @@ data "aws_iam_policy_document" "plan_refresh" {
     actions   = ["secretsmanager:GetSecretValue"]
     resources = ["arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:${var.name}/*"]
   }
+  # The ephemeral aws_secretsmanager_random_password resources (app and database modules) are
+  # opened during every plan. GetRandomPassword only returns random characters: it reads and
+  # stores nothing, and it has no resource type, so "*" is the only possible resource.
+  # https://docs.aws.amazon.com/service-authorization/latest/reference/list_awssecretsmanager.html
+  statement {
+    sid       = "GenerateRandomPasswords"
+    actions   = ["secretsmanager:GetRandomPassword"]
+    resources = ["*"]
+  }
   statement {
     sid       = "DecryptWithThisEnvironmentKey"
     actions   = ["kms:Decrypt"]
@@ -236,11 +245,28 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:${var.name}/*"]
   }
 
+  # Same reason as in plan_refresh: the ephemeral password resources call it on every plan and apply.
+  statement {
+    sid       = "GenerateRandomPasswords"
+    actions   = ["secretsmanager:GetRandomPassword"]
+    resources = ["*"]
+  }
+
   # RDS creates and rotates the database owner's password secret itself ("rds!db-..."); the
   # pipeline may only look at it, never read the value.
   statement {
     sid       = "SeeRdsManagedSecrets"
     actions   = ["secretsmanager:DescribeSecret"]
+    resources = ["arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:rds!db-*"]
+  }
+
+  # With manage_master_user_password, RDS creates that secret with the caller's permissions, so the
+  # role that calls CreateDBInstance needs CreateSecret and TagResource on it. A plan cannot show
+  # this gap: it only appears in the middle of an apply.
+  # https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-secrets-manager.html#rds-secrets-manager-permissions
+  statement {
+    sid       = "RdsCreatesItsManagedSecret"
+    actions   = ["secretsmanager:CreateSecret", "secretsmanager:TagResource"]
     resources = ["arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:rds!db-*"]
   }
 
