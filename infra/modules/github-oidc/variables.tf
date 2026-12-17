@@ -18,6 +18,24 @@ variable "github_repository" {
   type        = string
 }
 
+variable "github_owner_id" {
+  description = "Numeric ID of the GitHub owner (gh api repos/OWNER/REPO --jq .owner.id). Part of the immutable OIDC subject."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_owner_id))
+    error_message = "github_owner_id must be the numeric GitHub ID, not the user name."
+  }
+}
+
+variable "github_repository_id" {
+  description = "Numeric ID of the GitHub repository (gh api repos/OWNER/REPO --jq .id). Part of the immutable OIDC subject."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_repository_id))
+    error_message = "github_repository_id must be the numeric GitHub ID, not the repository name."
+  }
+}
+
 variable "github_environment" {
   description = "GitHub Environment allowed to assume the deploy role (set required reviewers on it)."
   type        = string
