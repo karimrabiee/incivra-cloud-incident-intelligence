@@ -15,8 +15,12 @@ locals {
   account_id = data.aws_caller_identity.current.account_id
   region     = data.aws_region.current.region
   repo       = "${var.github_owner}/${var.github_repository}"
-  provider   = var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : "arn:aws:iam::${local.account_id}:oidc-provider/token.actions.githubusercontent.com"
-  state_arn  = "arn:aws:s3:::${var.state_bucket}"
+  # The repository uses GitHub's immutable subject claims: the token's "sub" carries the numeric
+  # owner and repository IDs, so a deleted and re-created repository with the same name cannot
+  # match. Check the format with: gh api repos/OWNER/REPO/actions/oidc/customization/sub
+  repo_sub  = "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repository}@${var.github_repository_id}"
+  provider  = var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : "arn:aws:iam::${local.account_id}:oidc-provider/token.actions.githubusercontent.com"
+  state_arn = "arn:aws:s3:::${var.state_bucket}"
 
   other_environments = [for e in ["dev", "prod"] : e if e != var.environment]
 
@@ -46,7 +50,7 @@ data "aws_iam_policy_document" "trust_plan" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.repo}:ref:refs/heads/main"]
+      values   = ["${local.repo_sub}:ref:refs/heads/main"]
     }
   }
 
@@ -69,13 +73,14 @@ data "aws_iam_policy_document" "trust_plan" {
       condition {
         test     = "StringEquals"
         variable = "token.actions.githubusercontent.com:sub"
-        values   = ["repo:${local.repo}:pull_request"]
+        values   = ["${local.repo_sub}:pull_request"]
       }
     }
   }
 }
 
 data "aws_iam_policy_document" "trust_deploy" {
+  #checkov:skip=CKV_AWS_358:false positive, the check cannot parse the immutable subject repo:OWNER@ID/REPO@ID; sub is StringEquals with no wildcard
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
@@ -90,7 +95,7 @@ data "aws_iam_policy_document" "trust_deploy" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.repo}:environment:${var.github_environment}"]
+      values   = ["${local.repo_sub}:environment:${var.github_environment}"]
     }
     # Optional extra pin: only the deploy workflow on main. Also set "deployment branches: main"
     # on the GitHub Environment, which gives the same guarantee without relying on this claim.
@@ -358,6 +363,32 @@ data "aws_iam_policy_document" "deploy" {
       variable = "aws:ResourceTag/Environment"
       values   = local.other_environments
     }
+  }
+  # Tags decide which keys this role may manage (KmsManageOwnKey), so changing a tag would change
+  # who owns a key. Tagging is allowed only on keys that carry no Environment tag yet (a key being
+  # created) or this environment's tag. The bootstrap tags the state key "shared" for this reason.
+  statement {
+    sid       = "KmsNeverRetagOtherKeys"
+    effect    = "Deny"
+    actions   = ["kms:TagResource", "kms:UntagResource"]
+    resources = ["*"]
+    condition {
+      test     = "Null"
+      variable = "aws:ResourceTag/Environment"
+      values   = ["false"]
+    }
+    condition {
+      test     = "StringNotEquals"
+      variable = "aws:ResourceTag/Environment"
+      values   = [var.environment]
+    }
+  }
+  # The state key: use it, never manage it, whatever its tags say.
+  statement {
+    sid         = "StateKeyUseOnly"
+    effect      = "Deny"
+    not_actions = ["kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"]
+    resources   = [var.state_kms_key_arn]
   }
   statement {
     sid       = "NeverChangeTheBoundary"

@@ -10,6 +10,9 @@ provider "aws" {
       Project   = "incivra"
       Component = "bootstrap"
       ManagedBy = "terraform"
+      # "shared", not dev or prod: the CI roles manage keys by their Environment tag, and the
+      # state key must belong to neither environment (see KmsNeverRetagOtherKeys).
+      Environment = "shared"
     }
   }
 }
@@ -104,6 +107,8 @@ module "ci_dev" {
   environment          = "dev"
   github_owner         = var.github_owner
   github_repository    = var.github_repository
+  github_owner_id      = var.github_owner_id
+  github_repository_id = var.github_repository_id
   github_environment   = "dev"
   create_oidc_provider = var.create_oidc_provider
   state_bucket         = aws_s3_bucket.state.id
@@ -118,6 +123,8 @@ module "ci_prod" {
   environment          = "prod"
   github_owner         = var.github_owner
   github_repository    = var.github_repository
+  github_owner_id      = var.github_owner_id
+  github_repository_id = var.github_repository_id
   github_environment   = "production"
   create_oidc_provider = false
   state_bucket         = aws_s3_bucket.state.id
