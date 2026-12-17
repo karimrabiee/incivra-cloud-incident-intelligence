@@ -29,6 +29,6 @@ output "public_subnet_cidrs" {
 }
 
 output "nat_gateway_ids" {
-  description = "NAT gateway ids."
-  value       = [for n in aws_nat_gateway.this : n.id]
+  description = "NAT gateway ids by availability zone. The zone keys are known at plan time, the ids only after apply."
+  value       = { for az, n in aws_nat_gateway.this : az => n.id }
 }
