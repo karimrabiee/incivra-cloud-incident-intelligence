@@ -2,7 +2,7 @@
 
 Release: 0.5.1
 
-Status: **written, statically checked (Checkov, wiring tests), reviewed three times, validated locally; never planned or applied to AWS.** See `docs/infrastructure/REVIEWS.md` for what was and was not verified. Needs Terraform 1.11 or newer.
+Status: **statically checked (Checkov, wiring tests), reviewed four times; dev applied once by the pipeline on 2026-12-17 and destroyed the same day; prod never applied.** See `docs/infrastructure/REVIEWS.md` for what was and was not verified, and `docs/evidence/2026-12-17-first-dev-deploy.md` for the deployment. Needs Terraform 1.11 or newer.
 
 ## Layout
 

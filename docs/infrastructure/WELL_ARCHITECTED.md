@@ -1,6 +1,6 @@
 # AWS Well-Architected review (six pillars)
 
-Evidence levels: **Designed** (in code, reviewed by reading) · **Statically checked** (parsed, cross-referenced, Checkov) · nothing here is **AWS tested** yet.
+Evidence levels: **Designed** (in code, reviewed by reading) · **Statically checked** (parsed, cross-referenced, Checkov) · **AWS tested** (dev deployed once on 2026-12-17: the pipeline, network, ECS, RDS and health checks worked; see `docs/evidence/2026-12-17-first-dev-deploy.md`). Alarm delivery, WAF, rollback and restore are not AWS tested yet.
 
 ## 1. Operational excellence
 - Everything is Terraform; environments differ only by values (`environments/dev|prod`).

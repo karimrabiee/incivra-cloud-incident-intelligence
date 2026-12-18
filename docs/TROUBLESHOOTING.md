@@ -78,6 +78,8 @@ chmod 600 .env   # only you can read it, even if the file already existed
 
 **Lesson:** an example settings file must contain every required setting.
 
+**Status:** fixed on 2026-12-15 UTC (issue #18, PR #19): `.env.example` now lists `POSTGRES_PASSWORD`. The steps above are still right for an older checkout.
+
 ## 4. Image scan fails in CI
 
 **Date:** 2026-12-12

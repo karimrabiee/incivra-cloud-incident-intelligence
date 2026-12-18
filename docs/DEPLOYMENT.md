@@ -17,7 +17,7 @@ Upgrade: back up the database, `git pull`, `docker compose up -d --build` (migra
 
 Backup: `docker compose exec db pg_dump -U incivra incivra > backup.sql`. Practise a restore before relying on it.
 
-## Option B: AWS (Terraform and pipeline written, never applied; needs your approval and cost review)
+## Option B: AWS (dev deployed once by the pipeline on 2026-12-17; prod never deployed; needs your approval and cost review)
 Follow `docs/infrastructure/RUNBOOK.md` (setup, deploy, rollback, alarms), `infra/README.md`, `COST_AND_CLEANUP.md` and `WELL_ARCHITECTED.md`. In short: ECS Fargate (API behind an ALB, worker, one-off migration), RDS PostgreSQL 16, ECR, Secrets Manager, CloudWatch alarms to SNS, GitHub Actions through OIDC with plan, approval, apply (ADR-0011).
 
 Main cost drivers: NAT gateway, ALB, Fargate, RDS. None is free-tier guaranteed. Deploy to test, then destroy.

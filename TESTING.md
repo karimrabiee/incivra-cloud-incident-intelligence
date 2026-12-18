@@ -33,12 +33,18 @@ python scripts/check_docs.py       # documentation matches the code
 | Workflow syntax and security | `actionlint` and `zizmor --offline .` | Workflow files are valid and free of script injection and over-broad permissions |
 | Shell scripts | `shellcheck infra/scripts/*.sh scripts/*.sh` | No common shell mistakes |
 | Terraform policy | `checkov -d infra --framework terraform --skip-check "$(tr -d ' \n' < infra/checkov-skips.txt)"` | No unexplained policy violations |
-| Terraform format and validate | `terraform fmt -check -recursive infra`; `terraform validate` per stack | **Run by CI only.** Terraform was not available where this code was written |
+| Terraform format and validate | `terraform fmt -check -recursive infra`; `terraform validate` per stack | Run by CI on every change; also passed locally on 2026-12-12 |
 
 ## Evidence of the last run (2026-12-11)
 - pytest: all tests passed (count above), ruff clean, `check_docs.py` clean.
 - Release rehearsal: passed against PostgreSQL 16.15.
 - actionlint, zizmor, shellcheck: no findings. Checkov: 431 passed, 0 failed.
 - Not run, and not claimed: Docker image build, `terraform validate/plan/apply`, anything on AWS, a load test of this release (the load test in `docs/LOAD_TEST.md` is from v0.4.0).
+
+## Evidence added since (2026-12-12 to 2026-12-17)
+- 2026-12-12: image built and the Compose stack ran locally; `terraform validate` passed for the three stacks.
+- CI: the `image` job builds the image and scans it with Trivy (HIGH and CRITICAL fail the job); `test` and `image` are required checks on `main`.
+- 2026-12-17: dev planned, applied and smoke-tested on AWS by the pipeline, then destroyed (`docs/evidence/2026-12-17-first-dev-deploy.md`).
+- Still not run: a load test of this release, a load test on AWS, a restore drill, a rollback drill, anything in prod.
 
 Load test procedure and results: `docs/LOAD_TEST.md`.

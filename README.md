@@ -11,8 +11,9 @@ Release: 0.5.1
 The repository holds the whole product: the application (FastAPI API, background worker,
 PostgreSQL), a container image, the Terraform for AWS (ECS Fargate, RDS, ALB, KMS, WAF, alarms)
 and the GitHub Actions pipeline that tests, plans, asks a human to approve, and deploys it.
-**It has never been deployed to AWS**, so treat the infrastructure as reviewed code, not a proven
-deployment (see [Status](#status)).
+The dev environment was deployed to AWS once by this pipeline, verified and destroyed the same
+day ([evidence](docs/evidence/2026-12-17-first-dev-deploy.md)). Prod has never been deployed
+(see [Status](#status)).
 
 ![Overview](docs/screenshots/overview.png)
 
@@ -30,9 +31,9 @@ Each level means something specific. Nothing is claimed above what the evidence 
 | Implemented | Done | Application, worker, container image, Terraform, pipeline |
 | Locally tested | Done | Automated tests on Python 3.13 and PostgreSQL 16 (count and date in [TESTING.md](TESTING.md)); a full release rehearsal with real processes (`scripts/rehearse_release.sh`) |
 | Statically checked | Done | ruff, Checkov on the Terraform, actionlint and zizmor on the workflows, shellcheck on the scripts, Terraform wiring tests |
-| Container image built | **No** | Never built in the authoring environment (no registry access); CI builds and scans it |
-| Terraform validated / planned / applied | **No** | No Terraform binary in the authoring environment; CI runs `terraform validate` |
-| Deployed to AWS | **No** | Needs your cost approval, see `docs/infrastructure/COST_AND_CLEANUP.md` |
+| Container image built | Done | CI builds it and scans it with Trivy on every change (a required check on `main`) |
+| Terraform validated / planned / applied | Dev only | CI runs `terraform validate`; dev planned and applied through the pipeline on 2026-12-17 |
+| Deployed to AWS | Dev once; prod **no** | Dev ran for about three hours, then was destroyed ([evidence](docs/evidence/2026-12-17-first-dev-deploy.md)). Costs: `docs/infrastructure/COST_AND_CLEANUP.md` |
 | Production readiness | **Not declared** | See [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) |
 
 ## Why it exists

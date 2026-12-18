@@ -32,6 +32,10 @@ STALE_PHRASES = [
     "out of scope for this stage",
     "Containers, Kubernetes, Terraform, AWS and CI/CD",
     "Terraform-generated database password in state",
+    "never planned or applied",
+    "nothing here is **AWS tested**",
+    "It has never been deployed to AWS",
+    "Nothing has been deployed, so no real cost exists yet",
 ]
 LINK = re.compile(r"\]\((?!https?://|mailto:|#)([^)#\s]+)")
 
