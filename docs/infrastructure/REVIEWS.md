@@ -21,3 +21,14 @@ Still not possible in the authoring environment: Terraform binary (so no `valida
 
 ## Still unverified (needs a real run)
 `terraform validate` and `plan` (including the ephemeral and write-only secret arguments, which need Terraform 1.11 and AWS provider 6.x); the RDS-managed secret permissions; the migration `local-exec` step; every IAM permission the deploy role actually needs (expect to add a few on first run); WAF logging; migration task networking; the whole GitHub Actions flow; restore from backup; behaviour under load in AWS.
+
+## Review 4: first real deployment of dev (2026-12-17)
+Full record: `docs/evidence/2026-12-17-first-dev-deploy.md`. Before the apply, the review board asked for an immutable OIDC subject, a KMS retag deny and validated GitHub IDs in the bootstrap (PRs #21, #23).
+
+Verified by running on AWS: `terraform plan` and `apply` through the pipeline (OIDC, read-only plan role, approval, saved plan); the ephemeral and write-only secret arguments; the RDS-managed secret permissions, after two fixes (PRs #25, #27); the migration `local-exec` step and its task networking (exit code 0); the GitHub Actions flow from tests to smoke test; ECS, the load balancer, RDS and the alarms reaching the OK state; `destroy` (98 resources) and a check that nothing billable was left.
+
+Found only on AWS and fixed: `secretsmanager:GetRandomPassword` missing for the CI roles; NAT gateway IDs used as `for_each` keys; `kms:DescribeKey` on the AWS managed Secrets Manager key, found with CloudTrail.
+
+Found and still open: the RDS log group is not owned by Terraform; the parameter group shows a change on every plan (KNOWN_ISSUES 24, 25).
+
+Still unverified: anything in prod (TLS on a real domain, Multi-AZ, WAF and its logging); alarm delivery by email; rollback; restore from backup; behaviour under load on AWS.

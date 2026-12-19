@@ -1,6 +1,6 @@
 # Cost and cleanup
 
-**Nothing has been deployed, so no real cost exists yet. Do not leave the stack running for learning: deploy, test, destroy.** The figures below are estimates produced by a reviewer from list prices for eu-central-1 (Fargate $0.0466/vCPU-h and $0.0051/GB-h, NAT $0.052/h + $0.052/GB, ALB $0.027/h + capacity units, public IPv4 $0.005/h, RDS t4g.micro about $0.019/h, t4g.small about $0.038/h). Verify them in the AWS Pricing Calculator before approving a deployment; none of these services is free-tier guaranteed.
+**Dev ran once, for about three hours on 2026-12-17 (about $0.17 per hour, see `docs/evidence/2026-12-17-first-dev-deploy.md`); prod has never run. Do not leave the stack running for learning: deploy, test, destroy.** The figures below are estimates produced by a reviewer from list prices for eu-central-1 (Fargate $0.0466/vCPU-h and $0.0051/GB-h, NAT $0.052/h + $0.052/GB, ALB $0.027/h + capacity units, public IPv4 $0.005/h, RDS t4g.micro about $0.019/h, t4g.small about $0.038/h). Verify them in the AWS Pricing Calculator before approving a deployment; none of these services is free-tier guaranteed.
 
 | Item (running 24/7) | Dev | Prod |
 |---|---|---|

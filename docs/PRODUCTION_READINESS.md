@@ -2,7 +2,7 @@
 
 Release: 0.5.1
 
-**Verdict: not declared production ready.** The application is hardened and locally tested; the items marked "Gap" below are not evidenced.
+**Verdict: not declared production ready.** The application is hardened and tested, and the dev environment has run on AWS once (2026-12-17). The production environment has never been deployed, and the gaps below are not yet evidenced.
 
 ## Status by level
 | Level | State |
@@ -13,8 +13,8 @@ Release: 0.5.1
 | Integration tested | Locally (API + worker + database as separate processes, unprivileged database role); no external services |
 | Load tested | Once, locally, 100 s, v0.4.0 (`LOAD_TEST.md`) |
 | Security validated | Automated SSRF/web/auth/isolation tests; pipeline checked with zizmor; Terraform with Checkov. Gap: no penetration test |
-| Infrastructure as code | Written, statically checked, reviewed three times, validated locally; **never planned or applied** (`docs/infrastructure/`) |
-| AWS tested / deployed | No |
+| Infrastructure as code | Written, statically checked, reviewed four times; dev planned and applied by the pipeline, then destroyed (`docs/infrastructure/`) |
+| AWS tested / deployed | Dev only, once, about three hours on 2026-12-17 (`evidence/2026-12-17-first-dev-deploy.md`). Prod: never deployed |
 
 ## Controls in place (each has tests)
 Auth (Argon2id, server-side sessions, login throttling, invite-only), ownership isolation (404), CSRF, 16 KiB body limit, SSRF-safe transport with IP pinning and DNS isolation, config-versioned statistics, retention of results (35 d) and incidents (365 d), worker lease tokens, graceful shutdown, `/health`, `/health/ready`, token-protected `/metrics`, docs endpoints off by default, secure headers and `no-store`.
@@ -22,9 +22,10 @@ Auth (Argon2id, server-side sessions, login throttling, invite-only), ownership 
 ## Gaps before a public deployment
 1. No MFA, password reset or audit log (KNOWN_ISSUES 15).
 2. No soak test, no multi-worker test, no load test of 0.5.x (12).
-3. No green CI image scan yet, Terraform validated locally but never planned or applied; no TLS/proxy verification, no restore drill (16).
+3. Prod never deployed: no TLS verification on a real domain, no rollback drill, no restore drill, alarm delivery to email never exercised (16).
 4. No external security review.
 5. Dev and prod share one AWS account (use separate accounts for stronger isolation).
+6. Infrastructure drift seen on the first dev deploy: the RDS log group is not owned by Terraform, and the database parameter group shows a change on every plan (24, 25).
 
 ## What changed in 0.5.1 (from the external review of 0.5.0)
 | Finding | Fix |
