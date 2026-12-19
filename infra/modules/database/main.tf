@@ -13,6 +13,9 @@
 locals {
   owner_user = "incivra"
   app_user   = "incivra_app"
+
+  # PostgreSQL log types sent to CloudWatch. Each one needs its own log group (below).
+  exported_logs = toset(["postgresql", "upgrade"])
 }
 
 resource "aws_db_subnet_group" "this" {
@@ -34,6 +37,9 @@ resource "aws_db_parameter_group" "this" {
   parameter {
     name  = "rds.force_ssl"
     value = "1"
+    # 1 is already the PostgreSQL 16 default, and AWS keeps that default as pending-reboot. With the
+    # provider's default (immediate), every plan would show a change that AWS never applies.
+    apply_method = "pending-reboot"
   }
 
   parameter {
@@ -44,6 +50,15 @@ resource "aws_db_parameter_group" "this" {
   lifecycle {
     create_before_destroy = true
   }
+}
+
+# RDS creates these groups itself when they are missing, with no retention period, and destroy then
+# leaves them behind. The names are fixed by RDS.
+resource "aws_cloudwatch_log_group" "database" {
+  for_each          = local.exported_logs
+  name              = "/aws/rds/instance/${var.name}/${each.key}"
+  retention_in_days = var.log_retention_days
+  kms_key_id        = var.kms_key_arn
 }
 
 resource "aws_db_instance" "this" {
@@ -81,7 +96,10 @@ resource "aws_db_instance" "this" {
 
   auto_minor_version_upgrade      = true
   apply_immediately               = var.apply_immediately
-  enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
+  enabled_cloudwatch_logs_exports = local.exported_logs
+
+  # The log groups must exist before RDS sends its first log line, or RDS creates them itself.
+  depends_on = [aws_cloudwatch_log_group.database]
 
   lifecycle {
     # engine_version: minor upgrades are applied by AWS in the maintenance window.

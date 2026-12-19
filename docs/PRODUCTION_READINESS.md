@@ -25,7 +25,7 @@ Auth (Argon2id, server-side sessions, login throttling, invite-only), ownership 
 3. Prod never deployed: no TLS verification on a real domain, no rollback drill, no restore drill, alarm delivery to email never exercised (16).
 4. No external security review.
 5. Dev and prod share one AWS account (use separate accounts for stronger isolation).
-6. Infrastructure drift seen on the first dev deploy: the RDS log group is not owned by Terraform, and the database parameter group shows a change on every plan (24, 25).
+6. Two fixes for drift seen on the first dev deploy (RDS log groups, database parameter group) are in the code but not yet proven by a deployment (24, 25).
 
 ## What changed in 0.5.1 (from the external review of 0.5.0)
 | Finding | Fix |
