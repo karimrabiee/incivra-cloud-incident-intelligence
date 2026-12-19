@@ -59,6 +59,12 @@ variable "backup_retention_days" {
   }
 }
 
+variable "log_retention_days" {
+  description = "CloudWatch log retention."
+  type        = number
+  default     = 30
+}
+
 variable "deletion_protection" {
   description = "Refuse to delete the database until this is turned off."
   type        = bool

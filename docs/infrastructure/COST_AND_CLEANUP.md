@@ -25,5 +25,6 @@ Dev is built to be destroyed in one step (images, log bucket and secrets are for
 ## Cleanup (prod, deliberately hard)
 1. Set `production_safeguards` to false and apply (turns off deletion protection).
 2. Empty the ECR repository and the load balancer log bucket.
-3. `terraform destroy -var image_tag=destroy -var certificate_arn=... -var domain_name=...`.
-4. A final database snapshot with a timestamp remains (storage cost) and the KMS key waits 30 days.
+3. Export any CloudWatch logs you must keep: the destroy deletes the log groups, including the database logs.
+4. `terraform destroy -var image_tag=destroy -var certificate_arn=... -var domain_name=...`.
+5. A final database snapshot with a timestamp remains (storage cost) and the KMS key waits 30 days.

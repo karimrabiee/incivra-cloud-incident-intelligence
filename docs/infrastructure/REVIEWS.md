@@ -29,6 +29,6 @@ Verified by running on AWS: `terraform plan` and `apply` through the pipeline (O
 
 Found only on AWS and fixed: `secretsmanager:GetRandomPassword` missing for the CI roles; NAT gateway IDs used as `for_each` keys; `kms:DescribeKey` on the AWS managed Secrets Manager key, found with CloudTrail.
 
-Found and still open: the RDS log group is not owned by Terraform; the parameter group shows a change on every plan (KNOWN_ISSUES 24, 25).
+Found and still open: the RDS log group is not owned by Terraform; the parameter group shows a change on every plan (KNOWN_ISSUES 24, 25). Update 2026-12-19: both are fixed in code (issue #34), not yet proven on AWS.
 
 Still unverified: anything in prod (TLS on a real domain, Multi-AZ, WAF and its logging); alarm delivery by email; rollback; restore from backup; behaviour under load on AWS.
