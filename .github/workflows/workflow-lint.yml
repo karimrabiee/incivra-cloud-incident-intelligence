@@ -3,7 +3,6 @@ name: Workflow lint
 # script injection, over-broad permissions and unpinned actions.
 on:
   pull_request:
-    paths: [".github/**"]
 
 permissions:
   contents: read
