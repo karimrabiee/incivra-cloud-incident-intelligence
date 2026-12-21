@@ -73,7 +73,7 @@ jobs:
       ALERT_EMAILS_DEV: ${{ vars.ALERT_EMAILS_DEV }}
       ALERT_EMAILS_PROD: ${{ vars.ALERT_EMAILS_PROD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: {persist-credentials: false}
 
       - name: Decide what to deploy, and refuse anything odd
@@ -128,10 +128,10 @@ jobs:
           TFSTATE_BUCKET: ${{ vars.TFSTATE_BUCKET }}
           TFSTATE_KMS_KEY_ARN: ${{ vars.TFSTATE_KMS_KEY_ARN }}
 
-      - uses: hashicorp/setup-terraform@v4
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with: {terraform_version: "1.11.4", terraform_wrapper: false}
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ steps.context.outputs.role }}
           aws-region: ${{ vars.AWS_REGION }}
@@ -192,7 +192,7 @@ jobs:
         working-directory: infra/environments/${{ steps.context.outputs.stack }}
         run: echo "sha256=$(sha256sum tfplan | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: tfplan-${{ github.run_id }}-${{ github.run_attempt }}
           path: infra/environments/${{ steps.context.outputs.stack }}/tfplan
@@ -218,7 +218,7 @@ jobs:
       DEPLOY_ROLE_PROD: ${{ vars.AWS_DEPLOY_ROLE_ARN_PROD }}
       DOMAIN_NAME_PROD: ${{ vars.DOMAIN_NAME_PROD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: {persist-credentials: false}
 
       - name: Pick the deploy role
@@ -228,10 +228,10 @@ jobs:
           [ -n "$role" ] || { echo "::error::Set the repository variable AWS_DEPLOY_ROLE_ARN_$STACK"; exit 1; }
           echo "role=$role" >> "$GITHUB_OUTPUT"
 
-      - uses: hashicorp/setup-terraform@v4
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with: {terraform_version: "1.11.4", terraform_wrapper: false}
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ steps.role.outputs.role }}
           aws-region: ${{ vars.AWS_REGION }}
@@ -243,7 +243,7 @@ jobs:
           region: ${{ vars.AWS_REGION }}
           kms-key-arn: ${{ vars.TFSTATE_KMS_KEY_ARN }}
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: tfplan-${{ github.run_id }}-${{ github.run_attempt }}
           path: infra/environments/${{ needs.plan.outputs.stack }}
