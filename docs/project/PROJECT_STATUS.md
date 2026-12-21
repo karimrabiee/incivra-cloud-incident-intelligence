@@ -35,7 +35,7 @@ deployed.** Production readiness is not declared.
 | 11 | Prod drill: TLS on a real domain, rollback drill, restore drill, alarm test, destroy | **Not started: needs a domain, your approval and a cost check** |
 
 ## Next actions (in order)
-1. Pin GitHub Actions by commit SHA (19). On the next dev deployment, prove the drift fixes: a second plan with no changes, database logs arriving in the encrypted log group, and no RDS log group left after the destroy (24, 25).
+1. On the next dev deployment, prove the drift fixes: a second plan with no changes, database logs arriving in the encrypted log group, and no RDS log group left after the destroy (24, 25).
 2. Record the same-account decision for dev and prod as an ADR.
 3. Get a domain and point it at the load balancer; ACM issues the certificate (DNS validation).
 4. Prod drill day: deploy, rollback drill, restore drill, alarm test, destroy. Record the evidence.
