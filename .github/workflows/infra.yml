@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   static:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -50,7 +50,7 @@ jobs:
   # Production is not planned here: its plan runs from main, in the Deploy workflow, before approval.
   plan-dev:
     needs: static
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     # Needs the OIDC token, which pull requests from forks do not get, and the AWS plan role from
     # the bootstrap stack. Until that variable is set, the job is skipped instead of always failing.
