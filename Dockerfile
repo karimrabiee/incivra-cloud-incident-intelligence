@@ -9,11 +9,10 @@ ARG PYTHON_VERSION=3.13
 FROM python:${PYTHON_VERSION}-slim AS builder
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /build
-COPY pyproject.toml requirements.lock ./
-# Install only runtime dependencies, at the exact versions in requirements.lock.
+COPY requirements-runtime.lock ./
+# Runtime dependencies only. pip rejects any file whose hash is not in the lock.
 RUN python -m venv /opt/venv \
- && python -c "import tomllib;print('\n'.join(tomllib.load(open('pyproject.toml','rb'))['project']['dependencies']))" > runtime.txt \
- && /opt/venv/bin/pip install -c requirements.lock -r runtime.txt
+ && /opt/venv/bin/pip install --require-hashes -r requirements-runtime.lock
 
 FROM python:${PYTHON_VERSION}-slim AS runtime
 ENV PATH=/opt/venv/bin:$PATH \
