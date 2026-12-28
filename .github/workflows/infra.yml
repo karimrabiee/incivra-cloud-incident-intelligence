@@ -2,7 +2,7 @@ name: Infrastructure checks
 # Runs on every pull request that touches infra/. Nothing here changes AWS.
 on:
   pull_request:
-    paths: ["infra/**", ".github/workflows/infra.yml", ".github/actions/**"]
+    paths: ["infra/**", ".github/workflows/infra.yml", ".github/actions/**", ".github/requirements/**"]
 
 permissions:
   contents: read
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   static:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -42,7 +42,7 @@ jobs:
       # Installed from PyPI at a fixed version instead of using a third-party GitHub Action.
       - name: Policy scan (Checkov)
         run: |
-          pip install --quiet checkov==3.4.14
+          pip install --quiet --require-hashes -r .github/requirements/checkov.txt
           # Every skipped check is explained in docs/infrastructure/WELL_ARCHITECTED.md
           checkov -d infra --framework terraform --quiet --compact --skip-check "$(tr -d ' \n' < infra/checkov-skips.txt)"
 
@@ -50,7 +50,7 @@ jobs:
   # Production is not planned here: its plan runs from main, in the Deploy workflow, before approval.
   plan-dev:
     needs: static
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     # Needs the OIDC token, which pull requests from forks do not get, and the AWS plan role from
     # the bootstrap stack. Until that variable is set, the job is skipped instead of always failing.
@@ -63,6 +63,8 @@ jobs:
         with: {persist-credentials: false}
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with: {terraform_version: "1.11.4", terraform_wrapper: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
       - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN_DEV }}
