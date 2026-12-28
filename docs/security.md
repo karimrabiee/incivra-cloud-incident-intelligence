@@ -28,7 +28,7 @@ Everything below protects the networks the server can reach and its users agains
 | Dashboard users | Script injection through monitor names, URLs or error text | Jinja2 auto-escaping, strict CSP without inline script or style, no `innerHTML` |
 | Worker availability | Slow or huge responses, many hanging checks | 5 s total deadline, body never read, bounded thread pool, DNS pool |
 | Database credentials | Leak through logs, errors or the repository | `SecretStr`, URL redaction in logs, generic 500 responses, `.env` git-ignored |
-| Dependencies | Known-vulnerable packages | Upper-bounded versions, `requirements.lock`, `pip-audit` |
+| Dependencies | Known-vulnerable or replaced packages | Upper-bounded versions, SHA-256 hashes in the lock files checked with `pip install --require-hashes` (image and CI), `pip-audit` |
 
 ## SSRF controls
 
@@ -107,7 +107,7 @@ fixes are in [IMPLEMENTATION_LOG.md](project/IMPLEMENTATION_LOG.md).
 | DNS resolver load (now cross-user) | Resolution uses a bounded pool of 64 threads; one user's hostile names that never answer can delay other users' checks and cause false DOWN results | Async resolver, or per-host limits |
 | Defence in depth on egress | Application-level checks are the only egress control in a local run | Network egress rules and IMDSv2 hop limit 1 (or blocking metadata) when deployed |
 | Dependency on an httpx private attribute | The pinned transport hooks `HTTPTransport._pool` | Versions pinned; a test fails if the hook stops being used |
-| Supply chain | Packages come from PyPI | `requirements.lock`, `pip-audit`; add hash-pinning and image scanning in CI later |
+| Supply chain | Packages come from PyPI. A hash proves the file is the one that was locked, not that it was safe when it was locked | Hash-checked installs, `pip-audit`, Trivy image scan in CI; review every lock file change |
 
 ## Delivery pipeline and database credentials (0.5.1)
 - **Script injection (fixed).** 0.5.0 pasted the `image_tag` input into a shell script after AWS sign-in. Now every typed or configured value is read from an environment variable, and `image_tag` must be a 40-character commit SHA. zizmor checks all workflows in CI.

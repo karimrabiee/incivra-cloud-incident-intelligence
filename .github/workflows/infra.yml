@@ -2,7 +2,7 @@ name: Infrastructure checks
 # Runs on every pull request that touches infra/. Nothing here changes AWS.
 on:
   pull_request:
-    paths: ["infra/**", ".github/workflows/infra.yml", ".github/actions/**"]
+    paths: ["infra/**", ".github/workflows/infra.yml", ".github/actions/**", ".github/requirements/**"]
 
 permissions:
   contents: read
@@ -42,7 +42,7 @@ jobs:
       # Installed from PyPI at a fixed version instead of using a third-party GitHub Action.
       - name: Policy scan (Checkov)
         run: |
-          pip install --quiet checkov==3.4.14
+          pip install --quiet --require-hashes -r .github/requirements/checkov.txt
           # Every skipped check is explained in docs/infrastructure/WELL_ARCHITECTED.md
           checkov -d infra --framework terraform --quiet --compact --skip-check "$(tr -d ' \n' < infra/checkov-skips.txt)"
 
