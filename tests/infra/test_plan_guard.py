@@ -47,6 +47,21 @@ def test_deleting_or_replacing_anything_else_is_blocked(actions: list[str]) -> N
     assert any("aws_db_instance.this" in line for line in result)
 
 
+def test_database_without_forced_tls_is_blocked() -> None:
+    after = {"parameter": [{"name": "rds.force_ssl", "value": "0"}]}
+    assert blocked(change("aws_db_parameter_group", ["update"], after))
+
+
+def test_database_with_forced_tls_passes() -> None:
+    after = {"parameter": [{"name": "rds.force_ssl", "value": "1"}]}
+    assert not blocked(change("aws_db_parameter_group", ["update"], after))
+
+
+def test_deleting_a_parameter_group_gives_one_problem() -> None:
+    result = blocked(change("aws_db_parameter_group", ["delete"]))
+    assert len(result) == 1
+
+
 def test_creating_resources_is_not_a_deletion() -> None:
     assert blocked(change("aws_cloudwatch_metric_alarm", ["create"])) == []
 
