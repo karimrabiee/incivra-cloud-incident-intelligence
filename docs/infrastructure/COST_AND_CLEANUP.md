@@ -20,7 +20,7 @@ Cheapest way to test: deploy dev, run the checks you need, destroy it. Four hour
 cd infra/environments/dev
 terraform destroy -var image_tag=destroy
 ```
-Dev is built to be destroyed in one step (images, log bucket and secrets are force-deleted). Afterwards check the console for: NAT gateways, Elastic IPs, load balancers, RDS snapshots (none in dev), CloudWatch log groups, KMS keys (scheduled for deletion after 7 days, cost $1 until then).
+Dev is built to be destroyed in one step (images, log bucket and secrets are force-deleted). Afterwards check the console for: NAT gateways, Elastic IPs, load balancers, RDS snapshots (none in dev), CloudWatch log groups, KMS keys (pending deletion for 7 days, then deleted; AWS does not charge for a key in that state unless you cancel the deletion, see [AWS KMS pricing](https://aws.amazon.com/kms/pricing/)).
 
 ## Cleanup (prod, deliberately hard)
 1. Set `production_safeguards` to false and apply (turns off deletion protection).

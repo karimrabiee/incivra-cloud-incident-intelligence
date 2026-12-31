@@ -2,7 +2,7 @@
 
 Release: 0.5.1
 
-Nothing here has been run against AWS yet. Section H lists what to expect on the first run.
+Dev was deployed once, on 2026-12-17, and destroyed the same day ([evidence](../evidence/2026-12-17-first-dev-deploy.md)). Prod has never been deployed, and rollback, database restore and alarm delivery are still unproven. Section H lists what to check if a first deployment fails.
 
 ## A. One-time setup (administrator)
 1. Requirements: an AWS account and an administrator profile, **Terraform 1.11 or newer**, a GitHub repository for this code.
