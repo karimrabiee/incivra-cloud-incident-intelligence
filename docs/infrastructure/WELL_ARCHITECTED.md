@@ -16,7 +16,7 @@ Evidence levels: **Designed** (in code, reviewed by reading) · **Statically che
 - WAF (prod): managed rule groups, per-IP rate limit, logging with credentials redacted.
 - Application layer (earlier stages): SSRF-safe transport, Argon2id, sessions, CSRF, ownership isolation.
 - Database: the owner password is created and rotated by RDS; the application connects as a row-access-only role whose password never enters Terraform state (ADR-0012).
-- Gaps: same AWS account for dev and prod (use separate accounts for stronger isolation); no GuardDuty/Security Hub/CloudTrail configuration (account-level, outside this stack); EC2/ECS/RDS permissions of the deploy role are region-scoped, not tag-scoped.
+- Gaps: same AWS account for dev and prod (ADR-0014); no GuardDuty/Security Hub/CloudTrail configuration (account-level, outside this stack); EC2/ECS/RDS permissions of the deploy role are region-scoped, not tag-scoped.
 
 ## 3. Reliability
 - Two availability zones; API runs at least 2 tasks in prod and autoscales on CPU; ECS circuit breaker rolls back failed releases and the pipeline fails when that happens.

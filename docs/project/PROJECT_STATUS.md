@@ -13,7 +13,7 @@ deployed.** Production readiness is not declared.
 
 | Level | State | Evidence |
 |---|---|---|
-| Designed | Done | `docs/architecture.md`; ADR-0001 to ADR-0013 |
+| Designed | Done | `docs/architecture.md`; ADR-0001 to ADR-0014 |
 | Implemented | Done | Application, worker, Dockerfile, Terraform, GitHub Actions |
 | Locally tested | Done | pytest suite (count: `TESTING.md`) on PostgreSQL 16; release rehearsal script with real processes |
 | Statically checked | Done | ruff, Checkov (431 passed), actionlint, zizmor, shellcheck, Terraform wiring tests |

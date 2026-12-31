@@ -27,7 +27,7 @@ Each level means something specific. Nothing is claimed above what the evidence 
 
 | Level | State | Evidence |
 |---|---|---|
-| Designed | Done | `docs/architecture.md`, ADR-0001 to ADR-0013 in `docs/decisions/` |
+| Designed | Done | `docs/architecture.md`, ADR-0001 to ADR-0014 in `docs/decisions/` |
 | Implemented | Done | Application, worker, container image, Terraform, pipeline |
 | Locally tested | Done | Automated tests on Python 3.13 and PostgreSQL 16 (count and date in [TESTING.md](TESTING.md)); a full release rehearsal with real processes (`scripts/rehearse_release.sh`) |
 | Statically checked | Done | ruff, Checkov on the Terraform, actionlint and zizmor on the workflows, shellcheck on the scripts, Terraform wiring tests |
@@ -311,7 +311,7 @@ Facts the deployment relies on:
 - [Database design](docs/database-design.md): tables, indexes, constraints
 - [Security](docs/security.md): threat model, controls, residual risks
 - [UI design](docs/ui-design.md): visual system and why it looks the way it does
-- [Decisions](docs/decisions/): ADR-0001 to ADR-0013
+- [Decisions](docs/decisions/): ADR-0001 to ADR-0014
 - [Infrastructure](infra/README.md), [runbook](docs/infrastructure/RUNBOOK.md), [cost and cleanup](docs/infrastructure/COST_AND_CLEANUP.md), [Well-Architected review](docs/infrastructure/WELL_ARCHITECTED.md), [review record](docs/infrastructure/REVIEWS.md)
 - [Deployment guide](docs/DEPLOYMENT.md), [production readiness](docs/PRODUCTION_READINESS.md), [load test](docs/LOAD_TEST.md)
 - [Project status](docs/project/PROJECT_STATUS.md), [implementation log](docs/project/IMPLEMENTATION_LOG.md), [known issues](docs/project/KNOWN_ISSUES.md)
