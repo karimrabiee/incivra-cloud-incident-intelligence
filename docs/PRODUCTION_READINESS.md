@@ -7,7 +7,7 @@ Release: 0.5.1
 ## Status by level
 | Level | State |
 |---|---|
-| Designed | Yes (`architecture.md`, ADR-0001 to ADR-0013) |
+| Designed | Yes (`architecture.md`, ADR-0001 to ADR-0014) |
 | Implemented | Yes |
 | Locally tested | Yes: pytest on real PostgreSQL 16 (count in `TESTING.md`), ruff clean, release rehearsal passed |
 | Integration tested | Locally (API + worker + database as separate processes, unprivileged database role); no external services |
@@ -24,7 +24,7 @@ Auth (Argon2id, server-side sessions, login throttling, invite-only), ownership 
 2. No soak test, no multi-worker test, no load test of 0.5.x (12).
 3. Prod never deployed: no TLS verification on a real domain, no rollback drill, no restore drill, alarm delivery to email never exercised (16).
 4. No external security review.
-5. Dev and prod share one AWS account (use separate accounts for stronger isolation).
+5. Dev and prod share one AWS account: known gaps and when to separate them are in ADR-0014.
 6. Two fixes for drift seen on the first dev deploy (RDS log groups, database parameter group) are in the code but not yet proven by a deployment (24, 25).
 
 ## What changed in 0.5.1 (from the external review of 0.5.0)
