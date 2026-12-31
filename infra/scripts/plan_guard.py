@@ -42,7 +42,7 @@ ATTENTION_PREFIXES = (
     "aws_route",
     "aws_lb_listener",
     "aws_wafv2_",
-    "aws_db_instance",
+    "aws_db_",
     "aws_secretsmanager_",
     "aws_sns_topic_policy",
     "aws_s3_bucket_policy",
@@ -147,7 +147,7 @@ def rule_database_tls(change: dict, strict: bool) -> list[str]:
     for parameter in _after(change).get("parameter") or []:
         if parameter.get("name") == "rds.force_ssl":
             value = parameter.get("value")
-    if value != "1":
+    if str(value) != "1":
         return [f"{change['address']} does not force TLS (rds.force_ssl must be 1)"]
     return []
 

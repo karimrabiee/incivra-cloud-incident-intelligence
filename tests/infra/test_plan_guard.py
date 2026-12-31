@@ -57,6 +57,23 @@ def test_database_with_forced_tls_passes() -> None:
     assert not blocked(change("aws_db_parameter_group", ["update"], after))
 
 
+def test_database_with_forced_tls_as_a_number_passes() -> None:
+    after = {"parameter": [{"name": "rds.force_ssl", "value": 1}]}
+    assert not blocked(change("aws_db_parameter_group", ["update"], after))
+
+
+def test_database_without_the_tls_setting_is_blocked() -> None:
+    after = {"parameter": []}
+    assert blocked(change("aws_db_parameter_group", ["create"], after), strict=True)
+    assert blocked(change("aws_db_parameter_group", ["create"], after), strict=False)
+
+
+def test_database_parameter_group_is_listed_for_attention() -> None:
+    after = {"parameter": [{"name": "rds.force_ssl", "value": "1"}]}
+    attention = guard.analyse(plan(change("aws_db_parameter_group", ["update"], after)), True)[1]
+    assert len(attention) == 1
+
+
 def test_deleting_a_parameter_group_gives_one_problem() -> None:
     result = blocked(change("aws_db_parameter_group", ["delete"]))
     assert len(result) == 1
