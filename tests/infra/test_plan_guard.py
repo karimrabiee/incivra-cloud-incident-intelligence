@@ -74,6 +74,12 @@ def test_database_parameter_group_is_listed_for_attention() -> None:
     assert len(attention) == 1
 
 
+def test_replacing_a_parameter_group_still_checks_tls() -> None:
+    after = {"parameter": [{"name": "rds.force_ssl", "value": "0"}]}
+    result = blocked(change("aws_db_parameter_group", ["create", "delete"], after))
+    assert len(result) == 2  # replaced, and TLS not forced
+
+
 def test_deleting_a_parameter_group_gives_one_problem() -> None:
     result = blocked(change("aws_db_parameter_group", ["delete"]))
     assert len(result) == 1

@@ -2,7 +2,7 @@
 
 Release: 0.5.1
 
-Tests collected: 364
+Tests collected: 365
 
 Last full run: 2026-12-11, Python 3.13.18, PostgreSQL 16.15, Linux sandbox (see "Evidence" below).
 This file is the only place that states the test count. `python scripts/check_docs.py` (run by CI) fails when the number here differs from what pytest collects.
