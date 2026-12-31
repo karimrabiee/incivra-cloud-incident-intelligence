@@ -15,7 +15,7 @@ Status: accepted (2026-12-11). Supersedes ADR-0010.
 
 **First deployment.** The image repository must exist before the image can be pushed. When it does not, the plan is limited to the registry module and the run says so; run the workflow again to deploy.
 
-**Plan guard.** Blocks in production: deleting or replacing anything except task definitions and the migration step; opening non-web ports to the internet; a public or unencrypted database; losing deletion protection; `Action: *` or administrator policies; plain-HTTP listener; key rotation off. Security-relevant changes (IAM, security groups, keys, listeners, WAF, database, secrets) are always listed first. Rules and tests: `infra/scripts/plan_guard.py`, `tests/infra/test_plan_guard.py`.
+**Plan guard.** Blocks in production: deleting or replacing anything except task definitions and the migration step; opening non-web ports to the internet; a public or unencrypted database; a database parameter group that does not force TLS; losing deletion protection; `Action: *` or administrator policies; plain-HTTP listener; key rotation off. Security-relevant changes (IAM, security groups, keys, listeners, WAF, database, secrets) are always listed first. Rules and tests: `infra/scripts/plan_guard.py`, `tests/infra/test_plan_guard.py`.
 
 **Plan roles.** Trust only workflows on `main` (and pull requests for dev). Pull requests never get a production role: they run the workflow file from their own branch.
 

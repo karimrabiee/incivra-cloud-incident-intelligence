@@ -47,6 +47,44 @@ def test_deleting_or_replacing_anything_else_is_blocked(actions: list[str]) -> N
     assert any("aws_db_instance.this" in line for line in result)
 
 
+def test_database_without_forced_tls_is_blocked() -> None:
+    after = {"parameter": [{"name": "rds.force_ssl", "value": "0"}]}
+    assert blocked(change("aws_db_parameter_group", ["update"], after))
+
+
+def test_database_with_forced_tls_passes() -> None:
+    after = {"parameter": [{"name": "rds.force_ssl", "value": "1"}]}
+    assert not blocked(change("aws_db_parameter_group", ["update"], after))
+
+
+def test_database_with_forced_tls_as_a_number_passes() -> None:
+    after = {"parameter": [{"name": "rds.force_ssl", "value": 1}]}
+    assert not blocked(change("aws_db_parameter_group", ["update"], after))
+
+
+def test_database_without_the_tls_setting_is_blocked() -> None:
+    after = {"parameter": []}
+    assert blocked(change("aws_db_parameter_group", ["create"], after), strict=True)
+    assert blocked(change("aws_db_parameter_group", ["create"], after), strict=False)
+
+
+def test_database_parameter_group_is_listed_for_attention() -> None:
+    after = {"parameter": [{"name": "rds.force_ssl", "value": "1"}]}
+    attention = guard.analyse(plan(change("aws_db_parameter_group", ["update"], after)), True)[1]
+    assert len(attention) == 1
+
+
+def test_replacing_a_parameter_group_still_checks_tls() -> None:
+    after = {"parameter": [{"name": "rds.force_ssl", "value": "0"}]}
+    result = blocked(change("aws_db_parameter_group", ["create", "delete"], after))
+    assert len(result) == 2  # replaced, and TLS not forced
+
+
+def test_deleting_a_parameter_group_gives_one_problem() -> None:
+    result = blocked(change("aws_db_parameter_group", ["delete"]))
+    assert len(result) == 1
+
+
 def test_creating_resources_is_not_a_deletion() -> None:
     assert blocked(change("aws_cloudwatch_metric_alarm", ["create"])) == []
 
